@@ -66,6 +66,12 @@ export function SettingsSection() {
             <Toggle checked={settings.hideWhenUnfocused} onChange={(v) => set({ hideWhenUnfocused: v })} label="Hide when Hearthstone is not focused" />
             <Toggle checked={settings.communityStats} onChange={(v) => set({ communityStats: v })} label="Community hero stats" hint="Download aggregate hero placement data." />
             <Toggle checked={settings.launchOnStartup} onChange={(v) => set({ launchOnStartup: v })} label="Launch on system start-up" />
+            <Toggle
+              checked={settings.autoInstallUpdates !== false}
+              onChange={(v) => set({ autoInstallUpdates: v })}
+              label="Install updates between games"
+              hint="Restarts Tavern Lens by itself to install a downloaded update, never during a game (Windows installer)."
+            />
           </div>
         </Card>
 

@@ -78,8 +78,10 @@ first launch.
 ### Updates
 
 Every CI build gets a new version (`1.0.<build number>`). The Windows installer version checks that release
-at start-up, after every game and every four hours, downloads a newer build in the background and installs it when Tavern
-Lens quits (or right away: tray → *Restart to update*, or About → *Restart now*). macOS and the portable
+at start-up, after every game and every four hours, downloads a newer build in the background and installs it between games: it restarts by itself
+45 s after a game ends (after the post-match summary), never during a game; Settings → *Install updates between
+games* turns that off, and then it installs when Tavern Lens quits (or right away: tray → *Restart to update*, or
+About → *Restart now*). macOS and the portable
 Windows build can't replace themselves while unsigned: About shows when a newer version is out, with a
 download button.
 

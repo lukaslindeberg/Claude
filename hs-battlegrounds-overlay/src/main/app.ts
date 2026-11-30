@@ -144,6 +144,7 @@ export class TavernLensApp {
     this.updater = new Updater((update) => {
       this.status.update({ update });
       this.tray?.update(this.trayState());
+      if (update.state === 'ready') this.scheduleAutoInstall(5000);
     });
     this.status.update({ update: this.updater.get() });
     onLogEntry((e) => {
@@ -644,6 +645,31 @@ export class TavernLensApp {
    * doesn't contain: read them from the game window (Windows), every 2 s until a hero is
    * picked (the panel appears only after the game's intro).
    */
+  private autoInstallTimer?: NodeJS.Timeout;
+
+  /**
+   * Installs a downloaded update by itself (restart), but only between games: it waits
+   * `delayMs`, then checks that no game is running (else it waits for the game to end),
+   * that the demo isn't playing and that the setting is on.
+   */
+  private scheduleAutoInstall(delayMs: number): void {
+    if (this.autoInstallTimer) clearTimeout(this.autoInstallTimer);
+    this.autoInstallTimer = setTimeout(() => {
+      this.autoInstallTimer = undefined;
+      if (this.store.getSettings().autoInstallUpdates === false) return;
+      const u = this.updater.get();
+      if (u.state !== 'ready' || !u.canInstall || this.demoActive || this.quitting) return;
+      const st = this.live.getState();
+      if (st.active && st.phase !== 'gameOver' && st.phase !== 'idle') {
+        log.info(`update ${u.latest} ready; installing after this game`);
+        return; // the game's end schedules it again
+      }
+      log.info(`installing update ${u.latest} between games (restart)`);
+      this.updater.install();
+    }, delayMs);
+    this.autoInstallTimer.unref?.();
+  }
+
   private maybeReadTribes(state: BgGameState): void {
     if (!tribeReaderSupported() || state.spectating) return;
     if (state.phase !== 'heroSelection' || !state.gameId || state.tribesSource === 'screen') return;
@@ -710,6 +736,8 @@ export class TavernLensApp {
         // Between games is a safe moment: look for a new version (Windows installer: it
         // downloads in the background and installs when Tavern Lens quits).
         setTimeout(() => void this.updater.check(), 5000);
+        // An update already downloaded: install it once the post-match summary is done.
+        this.scheduleAutoInstall(45000);
       }
     }
     if (!this.demoActive) for (const e of events) this.broadcast(IPC.event, e);

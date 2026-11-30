@@ -770,6 +770,8 @@ export interface Settings {
   opacity: number;
   /** Hide the overlay when Hearthstone is not the focused window. */
   hideWhenUnfocused: boolean;
+  /** Restart to install a downloaded update between games (Windows installer). */
+  autoInstallUpdates?: boolean;
   /** Override for the Hearthstone install directory. */
   hearthstonePath?: string;
   /** Number of simulator iterations. */
@@ -810,6 +812,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scale: 1,
   opacity: 0.92,
   hideWhenUnfocused: true,
+  autoInstallUpdates: true,
   simIterations: 4000,
   cardImages: true,
   communityStats: true,
