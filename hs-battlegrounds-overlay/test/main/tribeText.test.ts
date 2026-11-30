@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLobbyTribesText } from '../../src/main/hearthstone/tribeText';
+import { parseLobbyTribesText, parseTribeBannerText } from '../../src/main/hearthstone/tribeText';
 
 describe('parseLobbyTribesText', () => {
   it('reads the hero-pick panels', () => {
@@ -24,5 +24,19 @@ describe('parseLobbyTribesText', () => {
 
   it('accepts Naga and singular forms', () => {
     expect(parseLobbyTribesText('In this game: Naga, Beast, Mech, Undead, Murloc')?.inGame).toEqual(['BEAST', 'MECHANICAL', 'MURLOC', 'NAGA', 'UNDEAD']);
+  });
+});
+
+describe('parseTribeBannerText', () => {
+  it('reads the banner under "Choose a Hero"', () => {
+    expect(parseTribeBannerText('Choose a Hero Beasts, Demons, Dragons, Pirates, Quilboar')).toEqual(['BEAST', 'DEMON', 'DRAGON', 'PIRATE', 'QUILBOAR']);
+    expect(parseTribeBannerText('Choose a Hero\nBeasts, Demons, Dragons,\nPirates, Quilboar')).toHaveLength(5);
+  });
+  it('ignores text without a full lobby', () => {
+    expect(parseTribeBannerText('Choose a Hero')).toBeUndefined();
+    expect(parseTribeBannerText('Beasts, Demons')).toBeUndefined();
+  });
+  it('falls back to the panel format when it is on screen', () => {
+    expect(parseTribeBannerText('In this game: Beasts, Demons, Dragons, Pirates, Quilboar Not in this game: Aberrations, Elementals, Mechs, Murlocs, Undead')).toEqual(['BEAST', 'DEMON', 'DRAGON', 'PIRATE', 'QUILBOAR']);
   });
 });

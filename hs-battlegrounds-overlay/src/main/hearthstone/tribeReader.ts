@@ -3,7 +3,8 @@
  * Hearthstone's log doesn't contain them, but the game prints them on screen.
  *
  * Windows only: captures the Hearthstone window (not the screen, so the overlay is not
- * in the picture), crops the lower right where the panels are, and runs Windows' own
+ * in the picture), crops the banner under "Choose a Hero" (and the hover panel at the lower
+ * right as a fallback), and runs Windows' own
  * OCR (Windows.Media.Ocr via PowerShell). Nothing is stored or sent anywhere; the
  * temporary image is deleted right after.
  */
@@ -14,12 +15,19 @@ import { join } from 'node:path';
 import { desktopCapturer, nativeImage, type NativeImage } from 'electron';
 import type { Tribe } from '@shared/types';
 import { createLogger } from '../logger';
-import { parseLobbyTribesText } from './tribeText';
+import { parseLobbyTribesText, parseTribeBannerText } from './tribeText';
 
 const log = createLogger('tribes');
 
-/** Part of the window searched (fractions): the panels sit at the lower right. */
-const CROP = { x0: 0.55, x1: 1, y0: 0.55, y1: 1 };
+/**
+ * Parts of the window searched (fractions of width / height), in order:
+ * - the banner under "Choose a Hero" that always lists the lobby's tribes (top centre);
+ * - the "In this game / Not in this game" panel shown while hovering it (lower right).
+ */
+const REGIONS = [
+  { name: 'banner', x0: 0.3, x1: 0.7, y0: 0.1, y1: 0.27, parse: (t: string) => parseTribeBannerText(t) },
+  { name: 'panel', x0: 0.55, x1: 1, y0: 0.55, y1: 1, parse: (t: string) => parseLobbyTribesText(t)?.inGame },
+];
 const OCR_TIMEOUT_MS = 20_000;
 
 const OCR_SCRIPT = String.raw`
@@ -121,31 +129,34 @@ export async function readLobbyTribes(windowSize: { width: number; height: numbe
   const shot = await captureGameWindow(windowSize);
   if (!shot) return { reason: 'Hearthstone window not capturable' };
   const { width, height } = shot.getSize();
-  const crop = shot.crop({
-    x: Math.round(width * CROP.x0),
-    y: Math.round(height * CROP.y0),
-    width: Math.round(width * (CROP.x1 - CROP.x0)),
-    height: Math.round(height * (CROP.y1 - CROP.y0)),
-  });
-  if (isBlank(crop)) {
-    if (debugImagePath) await fs.writeFile(debugImagePath, crop.toPNG()).catch(() => undefined);
-    return { reason: 'captured image is blank (window capture not supported for this window?)' };
-  }
   const dir = await fs.mkdtemp(join(tmpdir(), 'tavern-lens-'));
-  const imagePath = join(dir, 'tribes.png');
   const scriptPath = join(dir, 'ocr.ps1');
+  const reasons: string[] = [];
   try {
-    const png = prepare(crop).toPNG();
-    await fs.writeFile(imagePath, png);
     await fs.writeFile(scriptPath, OCR_SCRIPT, 'utf8');
-    const text = await runOcr(scriptPath, imagePath);
-    const parsed = parseLobbyTribesText(text);
-    if (!parsed) {
-      // Kept for the diagnostics export: what was captured and what OCR read.
-      if (debugImagePath) await fs.writeFile(debugImagePath, png).catch(() => undefined);
-      return { reason: `tribe panel not recognised; OCR read: "${text.replace(/\s+/g, ' ').trim().slice(0, 200)}"` };
+    for (const r of REGIONS) {
+      const crop = shot.crop({
+        x: Math.round(width * r.x0),
+        y: Math.round(height * r.y0),
+        width: Math.round(width * (r.x1 - r.x0)),
+        height: Math.round(height * (r.y1 - r.y0)),
+      });
+      if (isBlank(crop)) {
+        reasons.push(`${r.name}: captured image is blank (window capture not supported for this window?)`);
+        if (debugImagePath) await fs.writeFile(debugImagePath, crop.toPNG()).catch(() => undefined);
+        continue;
+      }
+      const png = prepare(crop).toPNG();
+      const imagePath = join(dir, `${r.name}.png`);
+      await fs.writeFile(imagePath, png);
+      const text = await runOcr(scriptPath, imagePath);
+      const tribes = r.parse(text);
+      if (tribes?.length) return { tribes };
+      reasons.push(`${r.name}: OCR read "${text.replace(/\s+/g, ' ').trim().slice(0, 160)}"`);
+      // Kept for the diagnostics export: the banner crop (what should have the tribes).
+      if (debugImagePath && r.name === 'banner') await fs.writeFile(debugImagePath, png).catch(() => undefined);
     }
-    return { tribes: parsed.inGame };
+    return { reason: `tribes not recognised; ${reasons.join('; ')}` };
   } finally {
     void fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }

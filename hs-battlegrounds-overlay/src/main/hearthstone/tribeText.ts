@@ -58,3 +58,15 @@ export function parseLobbyTribesText(raw: string): LobbyTribesText | undefined {
   if (inGame.some((t) => notInGame.includes(t))) return undefined;
   return { inGame, notInGame };
 }
+
+/**
+ * Reads the hero-pick banner under "Choose a Hero", which lists the lobby's tribes without
+ * any label ("Beasts, Demons, Dragons, Pirates, Quilboar"). Returns the tribes when the text
+ * names 4-6 of them and is not the hover panel (which also lists the missing ones).
+ */
+export function parseTribeBannerText(raw: string): Tribe[] | undefined {
+  const text = raw.replace(/\s+/g, ' ');
+  if (NOT_IN_RE.test(text) || IN_RE.test(text)) return parseLobbyTribesText(text)?.inGame;
+  const tribes = tribesIn(text);
+  return tribes.length >= 4 && tribes.length <= 6 ? tribes : undefined;
+}
