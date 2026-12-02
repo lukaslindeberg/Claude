@@ -13,6 +13,7 @@ import {
   minionFromSnapshot,
   randomFriendly,
   randomFriendlies,
+  removeBonusKeywords,
   sd,
   setCounter,
   SHIELD_HITS,
@@ -112,12 +113,10 @@ export function registerNeutrals(): void {
     rally: (b, self, target) => buff(b, self, target.attack * self.mult, 0),
   });
 
-  // Sin'dorei Straight Shot (T4): Divine Shield, Windfury. Rally: Remove Reborn and Taunt from the target.
+  // Sin'dorei Straight Shot (T4): Divine Shield, Windfury. Rally: Remove all Bonus Keywords from the
+  // target (Taunt, Divine Shield, Reborn, Venomous, Windfury, Resilient).
   registerMinion('BG25_016', {
-    rally: (_b, _self, target) => {
-      target.reborn = false;
-      target.taunt = false;
-    },
+    rally: (b, _self, target) => removeBonusKeywords(b, target),
   });
 
   // Leeroy the Reckless (T5): Deathrattle: Destroy the minion that killed this.
@@ -197,6 +196,12 @@ export function registerNeutrals(): void {
 
   registerMinion(
     [
+      'BG37_400', // Patron Gatherer (mission: fill your warband in the Tavern)
+      'BG30_103', // Free Travel Winner (mission reward after combat)
+      'BG37_001', // Obsessive Artisan (mission: buy cards)
+      'BG23_016', // Reef Explorer (battlecry: Discover)
+      'BG37_312', // Temple Keeper (Activate: keywords until next turn - in the snapshot)
+      'BG37_318', // Eclectic Musician (end of turn)
       'BGDUO_114', // Passenger
       'BG36_345', // Suspicious Prisonguard
       'BG36_354', // Decoy Conjurer

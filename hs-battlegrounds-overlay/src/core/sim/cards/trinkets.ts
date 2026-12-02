@@ -142,7 +142,7 @@ export function registerTrinkets(): void {
   });
   // Baleful Incense: Start of Combat: Give your left and right-most Undead Reborn.
   registerEffect('BG32_MagicItem_360', {
-    startOfCombat: (_b, e) => leftAndRight(e.side, isUndead).forEach(giveReborn),
+    startOfCombat: (b, e) => leftAndRight(e.side, isUndead).forEach((m) => giveReborn(b, m)),
   });
   // Emerald Dreamcatcher: Start of Combat: Set your Dragons' Attack to the highest in your warband.
   registerEffect('BG30_MagicItem_542', {
@@ -182,12 +182,12 @@ export function registerTrinkets(): void {
   });
   // Eternal Portrait: Start of Combat: Give your Eternal Knights Taunt and Reborn.
   registerEffect('BG30_MagicItem_301', {
-    startOfCombat: (_b, e) =>
+    startOfCombat: (b, e) =>
       aliveMinions(e.side)
         .filter((m) => m.cardId.startsWith('BG25_008'))
         .forEach((m) => {
-          giveTaunt(m);
-          giveReborn(m);
+          giveTaunt(b, m);
+          giveReborn(b, m);
         }),
   });
   // Eternal Portrait (greater): After a friendly Undead dies, your Eternal Knights have +4/+2 this game.
@@ -206,7 +206,7 @@ export function registerTrinkets(): void {
   });
   // Converter Portrait: Start of Combat: Give your Faceless Converters Reborn.
   registerEffect('BG36_MagicItem_600', {
-    startOfCombat: (_b, e) => aliveMinions(e.side).filter((m) => m.cardId.startsWith('BG36_318')).forEach(giveReborn),
+    startOfCombat: (b, e) => aliveMinions(e.side).filter((m) => m.cardId.startsWith('BG36_318')).forEach((m) => giveReborn(b, m)),
   });
   // Valdrakken Wind Chimes: Your Start of Combat effects trigger an extra time.
   registerEffect('BG32_MagicItem_365', { init: (_b, e) => void (e.side.socMultiplier += 1) });
@@ -218,8 +218,8 @@ export function registerTrinkets(): void {
   registerEffect('BG36_MagicItem_205', { onFriendlyReborn: (b, e) => buffAll(b, e.side, 2, 2) });
   // Deathtouch Apple: After a friendly Undead is Reborn, give it Reborn. (3 times.)
   registerEffect('BG35_MagicItem_731', {
-    onFriendlyReborn: (_b, e, m) => {
-      if (isUndead(m) && perCombat(e, 'uses', 3)) giveReborn(m);
+    onFriendlyReborn: (b, e, m) => {
+      if (isUndead(m) && perCombat(e, 'uses', 3)) giveReborn(b, m);
     },
   });
   // Lionfish Portrait: Whenever a friendly Beast attacks, give it +4/+2.
@@ -250,11 +250,11 @@ export function registerTrinkets(): void {
   // Beetle Band: Avenge (5): Summon a 2/2 Beetle with Taunt (greater: Avenge (8), two Beetles).
   registerEffect('BG32_MagicItem_860', {
     avenge: 5,
-    onAvenge: (b, e) => summonBeetles(b, e.side, 1, endAnchor(e.side)).forEach(giveTaunt),
+    onAvenge: (b, e) => summonBeetles(b, e.side, 1, endAnchor(e.side)).forEach((m) => giveTaunt(b, m)),
   });
   registerEffect('BG32_MagicItem_860t', {
     avenge: 8,
-    onAvenge: (b, e) => summonBeetles(b, e.side, 2, endAnchor(e.side)).forEach(giveTaunt),
+    onAvenge: (b, e) => summonBeetles(b, e.side, 2, endAnchor(e.side)).forEach((m) => giveTaunt(b, m)),
   });
   // Fang Anklet: Start of Combat: Your Beasts have +1/+1 this combat (improves).
   registerEffect('BG35_MagicItem_701', {
@@ -294,7 +294,7 @@ export function registerTrinkets(): void {
     avenge: 5,
     onAvenge: (b, e) => {
       const t = randomFriendly(b, e.side, (m) => isUndead(m) && !m.reborn);
-      if (t) giveReborn(t);
+      if (t) giveReborn(b, t);
     },
   });
   // Sky Golem Portrait: Start of Combat: Give your minions "Deathrattle: Give your minions +3/+3 permanently."
@@ -403,7 +403,7 @@ export function registerTrinkets(): void {
     },
   });
   // Evil Experiment: After your Deity awakens, give it Reborn.
-  registerEffect('BG36_MagicItem_416', { onDeityAwakened: (_b, _e, deity) => giveReborn(deity) });
+  registerEffect('BG36_MagicItem_416', { onDeityAwakened: (b, _e, deity) => giveReborn(b, deity) });
   // Eclectic Shrine: Start of Combat: Give a friendly minion of each different type +3/+2 (improves).
   registerEffect('BG32_MagicItem_280', {
     startOfCombat: (b, e) => {

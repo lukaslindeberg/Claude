@@ -3,7 +3,7 @@
  *
  *   npm run cards                       # download latest CardDefs.Bacon.xml + RaceTagMap.xml
  *   npm run cards -- --src ./hsdata     # use local copies
- *   npm run cards -- --patch 37.0.2     # record the patch label
+ *   npm run cards -- --patch 37.2.0     # record the patch label (hsdata README: "Version: 37.2.0.258741")
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

@@ -1,6 +1,7 @@
 /** Demon handlers. */
 import { registerMinion } from './registry';
-import { buff, hasTribe, randomFriendly, sd, summonRightOf } from './helpers';
+import { buff, buffAll, hasTribe, randomFriendly, sd, summonRightOf } from './helpers';
+import { cardsAddedToHand, getsCards } from './aberration';
 import { adjacentTo } from './timewarped';
 
 /** Impulsive Portrait (trinket): "Your Impulsive Tricksters' Deathrattles target adjacent minions." */
@@ -36,8 +37,31 @@ export function registerDemons(): void {
     },
   });
 
+  // Dream Inquisitor (T5): Whenever you cast a Tavern spell, deal 1 damage to your hero (no effect in
+  // combat) and give your Demons +1/+1 (golden: twice).
+  registerMinion('BG32_892', {
+    onSpellCast: (b, self) => {
+      for (let i = 0; i < self.mult; i++) buffAll(b, self.side, sd(b, self, 1, 1), sd(b, self, 2, 1), (m) => hasTribe(m, 'DEMON'));
+    },
+  });
+
+  // Nonchalant Napper (T5): Resilient. Whenever this is attacked, get a random Tavern spell (golden: 2).
+  registerMinion('BG37_006', {
+    onFriendlyAttacked: (b, self, _attacker, target) => {
+      if (target === self) cardsAddedToHand(b, self.side, self.mult);
+    },
+  });
+
+  // Shadowdancer (T4): Taunt. Deathrattle: Get a Staff of Enrichment (golden: 2).
+  registerMinion('BG32_891', getsCards(1, 'deathrattle'));
+
   registerMinion(
     [
+      'BG37_005', // Hardy Felhound (Resilient: keyword)
+      'BG37_008', // Imp-erial (Taunt, Resilient; mission reward: a card, progress not in the input)
+      'BG37_007', // Pain Promoter (hero damage taken this game: in the snapshot stats)
+      'BG31_871', // Batty Terrorguard (consumes a minion in the Tavern)
+      'BG35_152', // Void Pup Trainer (battlecry: Tavern buff)
       'BGS_004', // Wrath Weaver
       'BG31_330', // Ominous Seer
       'BG35_150', // Laboratory Assistant

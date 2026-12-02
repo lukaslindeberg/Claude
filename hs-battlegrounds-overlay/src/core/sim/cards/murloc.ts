@@ -17,6 +17,7 @@ import {
   summonFromHand,
   tribeFilter,
 } from './helpers';
+import { getsCards } from './aberration';
 import type { Battle, HandMinion, SideState } from '../engine/types';
 
 const isMurloc = tribeFilter('MURLOC');
@@ -64,7 +65,7 @@ export function registerMurlocs(): void {
   registerMinion('BG33_318', {
     rally: (b, self) => {
       const pool = (m: Parameters<typeof isMurloc>[0]) => isMurloc(m) && !m.venomous;
-      for (const t of randomFriendlies(b, self.side, self.mult, pool, self)) giveVenomous(t);
+      for (const t of randomFriendlies(b, self.side, self.mult, pool, self)) giveVenomous(b, t);
     },
   });
 
@@ -110,7 +111,7 @@ export function registerMurlocs(): void {
   // Very Hungry Winterfinner (T2): Taunt. Whenever this takes damage, give a minion in your hand
   // +2/+1 (golden +4/+2).
   registerMinion('BG29_300', {
-    onDamaged: (b, self) => buffRandomHandMinion(b, self.side, 2 * self.mult, self.mult),
+    onDamaged: (b, self) => buffRandomHandMinion(b, self.side, sd(b, self, 1, 2 * self.mult), sd(b, self, 2, self.mult)),
   });
 
   // Twilight Tidehunter (T4): Whenever you cast a spell on this, give the left-most minion in your
@@ -133,8 +134,18 @@ export function registerMurlocs(): void {
     },
   });
 
+  // Deepwater Chieftain (T4): Battlecry and Deathrattle: Get a Deepwater Clan (golden: 2).
+  registerMinion('BG35_143', getsCards(1, 'deathrattle'));
+
   registerMinion(
     [
+      'BG37_863', // Greymist Infiltrator (mission reward: a card; the progress is not in the input)
+      'BG37_862', // Squirky (Activate: improves a spell in hand)
+      'BG37_864', // Ambitious Recruit (battlecry: hand buff, see battlecries.ts)
+      'BG32_332', // Apprentice of Sefin (end of turn)
+      'BG37_023', // Bloodfin Scholar (end of turn)
+      'BG37_022', // Gorloc Gardener (after you play minions)
+      'BG33_893', // Primitive Painter (after you play a card)
       'BG31_149', // Bubble Gunner
       'BG22_202', // Tad
       'BG32_860', // Shoalfin Mystic

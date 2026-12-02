@@ -1,16 +1,31 @@
 /** Mech handlers. */
-import { registerMinion } from './registry';
+import { registerEffect, registerMinion } from './registry';
 import { TAG } from '../engine/constants';
 import {
   aliveMinions,
+  BONUS_KEYWORDS,
   buff,
+  buffAll,
+  castSpell,
   dealDamage,
   giveDivineShield,
   hasTribe,
+  isAlive,
+  minionFromCard,
+  queueSpaceSummon,
+  randomFriendlies,
   sd,
   summonForDeath,
 } from './helpers';
-import type { Battle, CardHandler, Minion } from '../engine/types';
+import { getsCards } from './aberration';
+import type { Battle, CardHandler, DeathrattleFn, Minion } from '../engine/types';
+
+const AUTOMATON = 'BG_TTN_401';
+const SANCTIFY = 'BG33_817';
+
+const AUTO_ASSEMBLER_DR: DeathrattleFn = (b, self, ctx) => {
+  summonForDeath(b, self, ctx, AUTOMATON, 1, { golden: ctx.golden });
+};
 
 /** Mech handlers may react to a Magnetization made in combat (Glambot's Satellites). */
 export interface MagnetHandler extends CardHandler {
@@ -136,8 +151,90 @@ export function registerMechs(): void {
     },
   });
 
+  // Deflect-o-Bot (T3): Divine Shield. Whenever you summon a Mech during combat, gain +2 Attack and
+  // Divine Shield (golden +4).
+  registerMinion('BGS_071', {
+    onFriendlySummon: (b, self, summoned) => {
+      if (!hasTribe(summoned, 'MECHANICAL')) return;
+      buff(b, self, sd(b, self, 1, 2 * self.mult), 0);
+      giveDivineShield(b, self);
+    },
+  });
+
+  // Prototype Builder (T3): Once you have space each combat, summon an Ancestral Automaton (golden: a
+  // Golden one). Give it this minion's Bonus Keywords (those it has when the Automaton is summoned;
+  // nothing is summoned once the Builder is dead).
+  registerMinion('BG37_018', {
+    init: (_b, self) => {
+      queueSpaceSummon(self.side, {
+        remaining: 1,
+        make: (bb, s) => (isAlive(self) && self.side === s ? minionFromCard(bb, s, AUTOMATON, { golden: self.golden }) : null),
+        after: (bb, m) => {
+          for (const k of BONUS_KEYWORDS) if (k.has(self)) k.give(bb, m);
+        },
+      });
+    },
+  });
+
+  // Auto Assembler (T4): Magnetic. Deathrattle: Summon an Ancestral Automaton (golden: a Golden one).
+  registerMinion('BG32_172', { deathrattle: AUTO_ASSEMBLER_DR });
+
+  // Assembler Portrait (trinket): Start of Combat: Magnetize an Auto Assembler (2/2, "Deathrattle: Summon
+  // an Ancestral Automaton") to all your Mechs.
+  registerEffect('BG36_MagicItem_841', {
+    startOfCombat: (b, e) => {
+      const card = b.db.get('BG32_172');
+      for (const m of aliveMinions(e.side)) {
+        if (!hasTribe(m, 'MECHANICAL')) continue;
+        magnetize(b, m, card?.attack ?? 2, card?.health ?? 2);
+        m.extraDeathrattles.push({ sourceCardId: 'BG32_172', golden: false, fn: AUTO_ASSEMBLER_DR });
+      }
+    },
+  });
+
+  // Hammer Hero (T4): After a friendly minion loses Divine Shield, give your minions +1/+1 (golden
+  // +2/+2; improved by Magnetizations: script data 1/2).
+  registerMinion('BG37_019', {
+    onFriendlyDivineShieldLost: (b, self) => buffAll(b, self.side, sd(b, self, 1, self.mult), sd(b, self, 2, self.mult)),
+  });
+
+  // Defense Mechanism (T5): Taunt. Whenever this is attacked, give a different friendly minion Divine
+  // Shield (golden: 2 different minions; picked among those without one).
+  registerMinion('BG37_182', {
+    onFriendlyAttacked: (b, self, _attacker, target) => {
+      if (target !== self) return;
+      for (const t of randomFriendlies(b, self.side, self.mult, (m) => !m.divineShield, self)) giveDivineShield(b, t);
+    },
+  });
+
+  // Junk Jouster (T5): After you Magnetize a minion, give your minions +5/+5 (golden +10/+10).
+  const jouster: MagnetHandler = {
+    onMagnetize: (b, self) => buffAll(b, self.side, sd(b, self, 1, 5 * self.mult), sd(b, self, 2, 5 * self.mult)),
+  };
+  registerMinion('BG34_175', jouster);
+
+  // Light Generator (T6): After a friendly minion loses Divine Shield, your Tavern spells give an extra
+  // +1 Attack this game (golden +2).
+  registerMinion('BG37_178', {
+    onFriendlyDivineShieldLost: (_b, self) => void (self.side.spellAttackBonus += self.mult),
+  });
+
+  // Surging Sanctifier (T6): After you cast a spell on this, cast Sanctify (golden: twice).
+  registerMinion('BG37_173', {
+    onSpellCast: (b, self, _spell, target) => {
+      if (target !== self) return;
+      for (let i = 0; i < self.mult; i++) castSpell(b, self.side, SANCTIFY);
+    },
+  });
+
+  // Cards gained in combat (only the hand count matters; golden: 2):
+  registerMinion('BG33_809', getsCards(1, 'deathrattle')); // Divine Sparkbot: DR: Get a Sanctify
+  registerMinion('BG26_148', getsCards(1, 'deathrattle')); // Scrap Scraper: DR: Get a random Magnetic Mech
+
   registerMinion(
     [
+      'BG37_180', // Bot Launcher (Divine Shield; mission reward: cards, progress not in the input)
+      'BG29_503', // Clunker Junker (battlecry: Discover + Magnetize)
       'BG26_146', // Lullabot
       'BG34_170t2', // Blue Volumizer
       'BG34_170t3', // Green Volumizer

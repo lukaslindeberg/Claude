@@ -44,6 +44,7 @@ export function minion(cardId: string, opts: MinionOpts = {}): MinionSnapshot {
     deathrattle: mech.has('DEATHRATTLE'),
     startOfCombat: mech.has('START_OF_COMBAT'),
     avenge: mech.has('AVENGE'),
+    resilient: mech.has('RESILIENT'),
     ...opts.keywords,
   };
   const attack = opts.attack ?? card?.attack ?? 1;

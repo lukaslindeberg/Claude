@@ -154,6 +154,8 @@ export interface MinionKeywords {
   startOfCombat?: boolean;
   avenge?: boolean;
   magnetic?: boolean;
+  /** Resilient (Bonus Keyword since patch 37.2): takes half damage when attacked. */
+  resilient?: boolean;
 }
 
 export interface EnchantmentSnapshot {

@@ -1,5 +1,5 @@
 /**
- * Timewarped minions (patch 37.0.2 card data, `timewarped: true`): coverage of every Timewarped
+ * Timewarped minions (patch 37.2.0 card data, `timewarped: true`): coverage of every Timewarped
  * minion plus focused, seeded tests of each handler family in `src/core/sim/cards/timewarped.ts`.
  */
 import { describe, expect, it } from 'vitest';
@@ -51,7 +51,7 @@ describe('Timewarped coverage', () => {
   const all = db.data.cards.filter((c) => c.timewarped && c.type === 'MINION' && !c.golden);
 
   it('every Timewarped minion is handled or marked noCombatEffect (normal and golden)', () => {
-    expect(all.length).toBe(158);
+    expect(all.length).toBe(228);
     const missing = all.filter((c) => !getMinionHandler(c.id, db)).map((c) => c.id);
     expect(missing.sort()).toEqual([...UNSUPPORTED].sort());
     const missingGolden = all.filter((c) => c.goldenId && !getMinionHandler(c.goldenId, db)).map((c) => c.id);
@@ -81,6 +81,7 @@ describe('Timewarped coverage', () => {
         'BG34_Giant_082', // Recycler - Avenge (4): Increase your maximum Gold
         'BG34_Giant_330', // Radio Star - Deathrattle: Get a copy of the killer (undead.ts)
         'BG34_PreMadeChamp_067', // Plunderer - Deathrattle: Increase your maximum Gold
+        'BG37_Giant_304', // Assistant - Battlecry and Rally: Add Fodder to your next Refreshes
       ].sort(),
     );
   });
@@ -173,14 +174,25 @@ describe('Timewarped deathrattles', () => {
     expect(ids(b)).toEqual([BONEHEAD, SKELETON, SKELETON, BONEHEAD, SKELETON, SKELETON]);
   });
 
-  it('Goldrinn gives Beasts +4/+4 for the rest of the game (also later summons)', () => {
+  it("Goldrinn casts Goldrinn's Blessing twice (golden: four times): Beasts +1/+1 this game per cast", () => {
     const b = ours([tw('Giant_362'), tribal(1, 1, ['BEAST']), vanilla(1, 1)]);
     kill(b, board(b)[0]);
     expect(board(b).map(stats)).toEqual([
-      [5, 5],
+      [3, 3],
       [1, 1],
     ]);
-    expect(b.sides[0].summonBuffs).toEqual([{ tribe: 'BEAST', attack: 4, health: 4 }]);
+    // Later summons too; each cast is a Tavern spell cast in combat.
+    expect(b.sides[0].summonBuffs).toEqual([
+      { tribe: 'BEAST', attack: 1, health: 1 },
+      { tribe: 'BEAST', attack: 1, health: 1 },
+    ]);
+    expect(b.sides[0].spellsCastThisCombat).toBe(2);
+    // Golden, with Tavern spells giving an extra +1/+2: four casts of +2/+3.
+    const g = ours([tw('Giant_362', true), tribal(1, 1, ['BEAST'])], {
+      playerTags: { TAVERN_SPELL_ATTACK_INCREASE: 1, TAVERN_SPELL_HEALTH_INCREASE: 2 },
+    });
+    kill(g, board(g)[0]);
+    expect(stats(board(g)[0])).toEqual([9, 13]);
   });
 
   it('Spirit of Air gives Windfury, Divine Shield and Taunt', () => {
@@ -446,12 +458,13 @@ describe('Timewarped Rallies and attacks', () => {
     expect(stats(board(b)[0])).toEqual([60, 48]);
   });
 
-  it('Collector cleaves and gains Divine Shield with 4 Golden minions', () => {
+  it('Collector cleaves and gains Divine Shield when you control another Golden minion', () => {
     const golden = () => minion(BONEHEAD, { golden: true });
-    let b = ours([tw('Giant_680', true), golden(), golden()]);
+    // A golden Collector alone does not count itself.
+    let b = ours([tw('Giant_680', true), minion(BONEHEAD)]);
     attack(b, board(b)[0]);
     expect([board(b)[0].cleave, board(b)[0].divineShield]).toEqual([true, false]);
-    b = ours([tw('Giant_680', true), golden(), golden(), golden()]);
+    b = ours([tw('Giant_680'), golden()]);
     attack(b, board(b)[0]);
     expect(board(b)[0].divineShield).toBe(true);
   });
@@ -543,12 +556,15 @@ describe('Timewarped damage / death / Divine Shield / Reborn triggers', () => {
     expect(stats(board(b)[1])).toEqual([5, 3]);
   });
 
-  it('Hyena gains +2/+2 when a friendly Beast dies', () => {
+  it('Hyena gains +2/+3 when a friendly Beast dies (golden +4/+6)', () => {
     const b = ours([tw('Giant_581'), tribal(1, 1, ['BEAST']), vanilla(1, 1)]);
     kill(b, board(b)[2]);
     expect(stats(board(b)[0])).toEqual([3, 5]);
     kill(b, board(b)[1]);
-    expect(stats(board(b)[0])).toEqual([5, 7]);
+    expect(stats(board(b)[0])).toEqual([5, 8]);
+    const g = ours([tw('Giant_581', true), tribal(1, 1, ['BEAST'])]);
+    kill(g, board(g)[1]);
+    expect(stats(board(g)[0])).toEqual([10, 16]);
   });
 
   it('Gemsplitter and Grease Bot react to a lost Divine Shield', () => {
@@ -575,7 +591,7 @@ describe('Timewarped damage / death / Divine Shield / Reborn triggers', () => {
     const b = ours([tw('Giant_202'), tw('Giant_609'), minion(BONEHEAD)]);
     kill(b, board(b)[2]);
     expect(board(b).map(stats)).toEqual([
-      [10, 8], // 4/4 + 3/2 (own) + 3/2 (Ghoul-acabra)
+      [11, 8], // 4/3 + 4/3 (own) + 3/2 (Ghoul-acabra)
       [9, 17],
       [4, 3],
       [4, 3],
@@ -639,32 +655,33 @@ describe('Timewarped summon triggers', () => {
 });
 
 describe('Timewarped spell / Blood Gem / Magnetize / stat triggers', () => {
-  it('Hooktail (+2/+2, golden twice), Nalaa (each type +4/+3) and Lab Rat (Beasts +2/+2)', () => {
+  it('Hooktail (+3/+3, golden twice) and Lab Rat (Beasts +2/+2); Nalaa now triggers at end of turn', () => {
     let b = ours([tw('Giant_015'), vanilla(1, 1)]);
     castSpell(b, b.sides[0], CHEFS_CHOICE);
     expect(board(b).map(stats)).toEqual([
-      [8, 14],
-      [3, 3],
+      [9, 15],
+      [4, 4],
     ]);
     b = ours([tw('Giant_015', true), vanilla(1, 1)]);
     castSpell(b, b.sides[0], CHEFS_CHOICE);
-    expect(stats(board(b)[1])).toEqual([5, 5]);
+    expect(stats(board(b)[1])).toEqual([7, 7]);
     b = ours([tw('Giant_205'), tw('PreMadeChamp_002'), tribal(1, 1, ['DRAGON']), vanilla(1, 1)]);
     castSpell(b, b.sides[0], CHEFS_CHOICE);
     expect(board(b).map(stats)).toEqual([
-      [12, 12],
-      [18, 13], // 12/8 + 4/3 (Nalaa) + 2/2 (own)
-      [5, 4],
+      [15, 15], // Nalaa is all types (a Beast): 13/13 + 2/2 (Lab Rat)
+      [14, 10], // 12/8 + 2/2 (own)
+      [1, 1],
       [1, 1],
     ]);
+    expect(getMinionHandler('BG34_Giant_205', db)?.noCombatEffect).toBe(true);
   });
 
   it('Twirler casts Blood Gem Barrage (a Tavern spell) when a Blood Gem is played on it', () => {
     const b = ours([tw('Giant_105'), tw('Giant_015')]);
     playBloodGem(b, board(b)[0]);
     expect(board(b).map(stats)).toEqual([
-      [10, 8],
-      [8, 14],
+      [11, 9], // 7/5 + 1/1 (Blood Gem) + 3/3 (Hooktail)
+      [9, 15],
     ]);
     expect(b.sides[0].spellsCastThisCombat).toBe(1);
   });

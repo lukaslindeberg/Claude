@@ -12,6 +12,7 @@ import {
   buff,
   dealDamage,
   giveDivineShield,
+  giveRandomBonusKeyword,
   giveReborn,
   giveTaunt,
   giveVenomous,
@@ -116,7 +117,7 @@ export function registerLegacy(): void {
         if (!card) break;
         const [m] = summonRightOf(b, self, card.id, 1);
         if (!m) break;
-        giveTaunt(m);
+        giveTaunt(b, m);
       }
     },
   });
@@ -185,16 +186,14 @@ export function registerLegacy(): void {
   });
 
   // Start of Combat
-  // Mantid Queen: Venomous. For each of your minion types gain +5/+5, Windfury, Reborn, or Taunt (golden: twice).
+  // Mantid Queen (T6, back in the pool in 37.2): Venomous. Start of Combat: For each of your minion
+  // types, gain +5/+5 and a random Bonus Keyword (golden: twice). The keyword is one it does not have.
   registerMinion('BG22_402', {
     startOfCombat: (b, self) => {
       const n = minionTypeCount(aliveMinions(self.side)) * self.mult;
       for (let i = 0; i < n; i++) {
-        const r = b.rng.int(4);
-        if (r === 0) buff(b, self, 5, 5);
-        else if (r === 1) giveWindfury(self);
-        else if (r === 2) giveReborn(self);
-        else giveTaunt(self);
+        buff(b, self, sd(b, self, 1, 5), sd(b, self, 2, 5));
+        giveRandomBonusKeyword(b, self);
       }
     },
   });
@@ -219,8 +218,8 @@ export function registerLegacy(): void {
     onSpellCast: (b, self) => {
       const r = b.rng.int(3);
       if (r === 0) giveDivineShield(b, self);
-      else if (r === 1) giveWindfury(self);
-      else giveVenomous(self);
+      else if (r === 1) giveWindfury(b, self);
+      else giveVenomous(b, self);
     },
   });
 

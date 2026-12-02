@@ -38,7 +38,7 @@ export function registerAnomalies(): void {
       const l = leftMost(e.side);
       const r = rightMost(e.side);
       if (l) giveDivineShield(b, l);
-      if (r) giveReborn(r);
+      if (r) giveReborn(b, r);
     },
   });
   // Echoes of Argus: Your Battlecries and Deathrattles trigger an extra time.

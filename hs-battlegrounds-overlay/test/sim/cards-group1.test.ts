@@ -1,5 +1,5 @@
 /**
- * Beast / Demon / Dragon / Elemental / Mech / Murloc handler audit (patch 37.0.2 card data):
+ * Beast / Demon / Dragon / Elemental / Mech / Murloc handler audit (patch 37.2.0 card data):
  * coverage of every pool minion of these tribes plus focused tests of the added/fixed handlers.
  */
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,7 @@ describe('group 1 coverage (Beast, Demon, Dragon, Elemental, Mech, Murloc)', () 
   const pool = db.poolMinions().filter((c) => TRIBES.includes(c.tribes[0]));
 
   it('every pool minion has a combat handler or is marked noCombatEffect (normal and golden)', () => {
-    expect(pool.length).toBe(139);
+    expect(pool.length).toBe(143);
     const missing = pool.filter((c) => !getMinionHandler(c.id, db)).map((c) => `${c.id} ${c.name}`);
     expect(missing).toEqual([]);
     const missingGolden = pool
@@ -48,17 +48,13 @@ describe('group 1 coverage (Beast, Demon, Dragon, Elemental, Mech, Murloc)', () 
         'BG36_204', // Headhunter Gryphon - Rally: get a random Beast
         'BGDUO31_203', // Shifty Snake - DR: teammate gets a card
         'BG36_730', // Trapped Clapper - DR: Fodder in Refreshes
-        'BG36_362', // Sacrificial Wrathguard - DR: Tavern buff
         'BG36_731', // Imp-lusionist - DR: get a spell
         'BG27_016', // Champion of Sargeras - DR: Tavern buff
-        'BG36_242', // Bronze Timewalker - Rally: get a Chromadrake
         'BG32_820', // Firescale Hoarder - DR: get a Shiny Ring
         'BG34_633', // Draconic Warden - DR: get a Chromadrake
         'BG34_856', // Waveling - DR: Tavern buff after Refresh
-        'BG35_881', // Leyline Surfacer - DR: get a spell
         'BGDUO_110', // Feisty Freshwater - DR: free Refreshes
         'BG36_854', // Rescue Bot - DR: get a spell
-        'BG34_171', // Conveyor Construct - DR: get a Volumizer
         'BG32_336', // Gormling Gourmet - DR: get a spell
       ].sort(),
     );
@@ -128,20 +124,20 @@ describe('mech: Enchanted Sentinel', () => {
 
 describe('murloc: hand buffs reach minions summoned from hand later this combat', () => {
   it('Murcules: a kill gives a minion in hand +3/+3', () => {
-    const p = side([minion('BG27_023')], { hand: [minion('BG31_149')] }); // Bubble Gunner 2/3
+    const p = side([minion('BG27_023')], { hand: [minion('BG31_149')] }); // Bubble Gunner 2/2
     const b = newBattle(battle(p, side([vanilla(0, 1), vanilla(0, 100)])));
     attackImmediately(b, b.sides[0].board[0], b.sides[1].board[0]);
     const h = b.sides[0].hand[0];
-    expect(stats(h)).toEqual([5, 6]);
-    expect(stats(h.snapshot)).toEqual([5, 6]);
+    expect(stats(h)).toEqual([5, 5]);
+    expect(stats(h.snapshot)).toEqual([5, 5]);
     // No kill: no buff.
     attackImmediately(b, b.sides[0].board[0], b.sides[1].board[0]);
-    expect(stats(h)).toEqual([5, 6]);
+    expect(stats(h)).toEqual([5, 5]);
   });
 
   it('Murcules + Diremuck Forager: the delayed summon carries the bonus; input snapshot untouched', () => {
     const full = [minion('BG27_556'), minion('BG27_023', { golden: true }), ...Array.from({ length: 5 }, () => vanilla(1, 1))];
-    const handCard = minion('BG32_860'); // Shoalfin Mystic 4/4
+    const handCard = minion('BG32_860'); // Shoalfin Mystic 3/3
     const input = battle(side(full, { hand: [handCard] }), side([vanilla(0, 1), vanilla(0, 100)]));
     const b = newBattle(input);
     startOfCombat(b);
@@ -151,14 +147,14 @@ describe('murloc: hand buffs reach minions summoned from hand later this combat'
     resolveDeaths(b);
     const summoned = b.sides[0].board[6];
     expect(summoned.name).toBe('Shoalfin Mystic');
-    expect(stats(summoned)).toEqual([10, 10]);
-    expect(stats(handCard)).toEqual([4, 4]);
+    expect(stats(summoned)).toEqual([9, 9]);
+    expect(stats(handCard)).toEqual([3, 3]);
   });
 
   it('Very Hungry Winterfinner: taking damage gives a minion in hand +2/+1 (golden +4/+2)', () => {
     for (const [golden, expected] of [
-      [false, [4, 4]],
-      [true, [6, 5]],
+      [false, [4, 3]], // Bubble Gunner 2/2 + 2/1
+      [true, [6, 4]], // + 4/2
     ] as const) {
       const p = side([minion('BG29_300', { golden })], { hand: [minion('BG31_149')] });
       const b = newBattle(battle(p, side([vanilla(1, 100)])));
@@ -171,11 +167,11 @@ describe('murloc: hand buffs reach minions summoned from hand later this combat'
     const p = side([minion('BG36_703'), vanilla(1, 1)], { hand: [minion('BG31_149'), minion('BG32_860')] });
     const b = newBattle(battle(p, dummy()));
     castSpell(b, b.sides[0], CHEFS_CHOICE, b.sides[0].board[1]);
-    expect(stats(b.sides[0].hand[0])).toEqual([2, 3]);
+    expect(stats(b.sides[0].hand[0])).toEqual([2, 2]);
     castSpell(b, b.sides[0], CHEFS_CHOICE, b.sides[0].board[0]);
     expect(b.sides[0].hand.map(stats)).toEqual([
-      [11, 12],
-      [4, 4],
+      [11, 11],
+      [3, 3],
     ]);
   });
 
@@ -184,14 +180,14 @@ describe('murloc: hand buffs reach minions summoned from hand later this combat'
     const b = newBattle(battle(p, dummy()));
     castSpell(b, b.sides[0], CHEFS_CHOICE, b.sides[0].board[0]);
     expect(b.sides[0].hand.map(stats)).toEqual([
-      [5, 7],
+      [5, 6],
       [9, 9],
     ]);
     b.sides[0].board[1].health = 0;
     resolveDeaths(b);
     expect(b.sides[0].board.map((m) => [m.name, m.attack, m.health])).toEqual([
       ['Shamanic Tidecaller', 9, 13],
-      ['Bubble Gunner', 5, 7],
+      ['Bubble Gunner', 5, 6],
     ]);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Timewarped minions (patch 37.0.2, `timewarped: true` / BACON_TIMEWARPED): stronger variants of
+ * Timewarped minions (patch 37.2.0, `timewarped: true` / BACON_TIMEWARPED): stronger variants of
  * older minions offered by the Timewarp. Numbers come from the card text / script data; golden
  * versions use the golden card's own values.
  *
@@ -49,7 +49,10 @@ import {
   bloodGemStats,
   minionFromSnapshot,
   summon,
+  giveDeity,
+  SHIELD_HITS,
 } from './helpers';
+import { nightmareDeathrattle } from './undead';
 import { avengeGetsCards, cardsAddedToHand, getsCards, type HandAddHandler } from './aberration';
 import { magnetize, type MagnetHandler } from './mech';
 import { makeGolden } from './neutral';
@@ -70,6 +73,8 @@ const isUndead = tribeFilter('UNDEAD');
 const SKELETON = 'BG_ICC_026t';
 const IMP = 'BG_BRM_006t';
 const BLOOD_GEM_BARRAGE = 'BG34_689';
+const GOLDRINNS_BLESSING = 'BG37_320';
+const PLANT = 'BG_UNG_999t2t1';
 
 const LEAPFROGGER = 'BG34_Giant_031';
 const WARGHOUL = 'BG34_Giant_331';
@@ -296,13 +301,11 @@ export function registerTimewarped(): void {
     },
   });
 
-  // Timewarped Goldrinn (T5): Deathrattle: Your Beasts have +4/+4 this game, wherever they are (golden +8/+8).
+  // Timewarped Goldrinn (T5): Deathrattle: Cast Goldrinn's Blessing twice (golden: four times). Each
+  // cast is a Tavern spell: Beasts +1/+1 this game (plus the spell bonus), later summons included.
   registerMinion('BG34_Giant_362', {
     deathrattle: (b, self, ctx) => {
-      const a = sd(b, self, 1, 4 * ctx.mult);
-      const h = sd(b, self, 2, 4 * ctx.mult);
-      buffAll(b, self.side, a, h, isBeast);
-      self.side.summonBuffs.push({ tribe: 'BEAST', attack: a, health: h });
+      for (let i = 0; i < 2 * ctx.mult; i++) castSpell(b, self.side, GOLDRINNS_BLESSING);
     },
   });
 
@@ -311,9 +314,9 @@ export function registerTimewarped(): void {
   registerMinion('BG34_Giant_592', {
     deathrattle: (b, self, ctx) => {
       for (const t of randomFriendlies(b, self.side, ctx.mult, undefined, self)) {
-        giveWindfury(t);
+        giveWindfury(b, t);
         giveDivineShield(b, t);
-        giveTaunt(t);
+        giveTaunt(b, t);
       }
     },
   });
@@ -411,11 +414,11 @@ export function registerTimewarped(): void {
   // Timewarped Hag (T5): Start of Combat: Give the Undead to the right (golden: adjacent Undead)
   // Reborn and "This is Reborn with full Health and enchantments".
   registerMinion('BG34_Giant_342', {
-    startOfCombat: (_b, self) => {
+    startOfCombat: (b, self) => {
       const i = self.side.board.indexOf(self);
       for (const t of neighbours(self)) {
         if (!isUndead(t) || (!self.golden && self.side.board.indexOf(t) < i)) continue;
-        giveReborn(t);
+        giveReborn(b, t);
         setCounter(t, FULL_REBORN, 1);
       }
     },
@@ -583,14 +586,12 @@ export function registerTimewarped(): void {
     },
   });
 
-  // Timewarped Collector (T5): Also damages adjacent minions. Rally: If you control 4 Golden minions,
-  // gain Divine Shield.
+  // Timewarped Collector (T5): Also damages adjacent minions. Rally: If you control another Golden
+  // minion, gain Divine Shield.
   registerMinion('BG34_Giant_680', {
     init: (_b, self) => void (self.cleave = true),
     rally: (b, self) => {
-      let golden = 0;
-      for (const m of aliveMinions(self.side)) if (m.golden) golden++;
-      if (golden >= 4) giveDivineShield(b, self);
+      if (aliveMinions(self.side).some((m) => m !== self && m.golden)) giveDivineShield(b, self);
     },
   });
 
@@ -652,10 +653,10 @@ export function registerTimewarped(): void {
     },
   });
 
-  // Timewarped Hyena (T3): Whenever a friendly Beast dies, gain +2/+2 permanently (golden +4/+4).
+  // Timewarped Hyena (T3): Whenever a friendly Beast dies, gain +2/+3 permanently (golden +4/+6).
   registerMinion('BG34_Giant_581', {
     onFriendlyDeath: (b, self, dead) => {
-      if (dead !== self && isBeast(dead)) buff(b, self, sd(b, self, 1, 2 * self.mult), sd(b, self, 2, 2 * self.mult));
+      if (dead !== self && isBeast(dead)) buff(b, self, sd(b, self, 1, 2 * self.mult), sd(b, self, 2, 3 * self.mult));
     },
   });
 
@@ -696,9 +697,9 @@ export function registerTimewarped(): void {
     onFriendlyReborn: (b, self) => buffAll(b, self.side, sd(b, self, 1, 2 * self.mult), sd(b, self, 2, 2 * self.mult)),
   });
 
-  // Timewarped Saurolisk (T3): After you trigger a Deathrattle, gain +3/+2 permanently (golden +6/+4).
+  // Timewarped Saurolisk (T3): After you trigger a Deathrattle, gain +4/+3 permanently (golden +8/+6).
   registerMinion('BG34_Giant_202', {
-    onDeathrattleTriggered: (b, self) => buff(b, self, sd(b, self, 1, 3 * self.mult), sd(b, self, 2, 2 * self.mult)),
+    onDeathrattleTriggered: (b, self) => buff(b, self, sd(b, self, 1, 4 * self.mult), sd(b, self, 2, 3 * self.mult)),
   });
 
   // Timewarped Ghoul-acabra (T5): After you trigger a Deathrattle, give your minions +3/+2
@@ -718,7 +719,7 @@ export function registerTimewarped(): void {
       const left = counter(self, 'left', sd(b, self, 1, self.mult));
       if (left <= 0) return;
       setCounter(self, 'left', left - 1);
-      giveReborn(summoned);
+      giveReborn(b, summoned);
     },
   });
 
@@ -749,16 +750,11 @@ export function registerTimewarped(): void {
   // Spells, Blood Gems, Magnetize, stat gains, hand
   // =========================================================================
 
-  // Timewarped Hooktail (T5): Whenever you cast a Tavern spell, give your minions +2/+2 (golden: twice).
+  // Timewarped Hooktail (T5): Whenever you cast a Tavern spell, give your minions +3/+3 (golden: twice).
   registerMinion('BG34_Giant_015', {
     onSpellCast: (b, self) => {
-      for (let i = 0; i < self.mult; i++) buffAll(b, self.side, sd(b, self, 1, 2), sd(b, self, 2, 2));
+      for (let i = 0; i < self.mult; i++) buffAll(b, self.side, sd(b, self, 1, 3), sd(b, self, 2, 3));
     },
-  });
-
-  // Timewarped Nalaa (T5): Whenever you cast a spell, give a friendly minion of each type +4/+3 (golden +8/+6).
-  registerMinion('BG34_Giant_205', {
-    onSpellCast: (b, self) => buffEachType(b, self.side, sd(b, self, 1, 4 * self.mult), sd(b, self, 2, 3 * self.mult)),
   });
 
   // Timewarped Lab Rat (T5): After you cast a spell, give your Beasts +2/+2 (golden +4/+4).
@@ -841,23 +837,170 @@ export function registerTimewarped(): void {
   };
   registerMinion('BG34_Giant_327', peggy);
 
-  // Timewarped Lubber (T3): Your Tavern spells give an extra +1/+1 (golden +2/+2). Like Enchanted
-  // Sentinel: the aura is part of the player's spell bonus while it is on the board.
+  // Timewarped Lubber (T3): Your Tavern spells give an extra +2/+2 (golden +4/+4). Like Enchanted
+  // Sentinel: the aura is part of the player's spell bonus while it is on the board. (Script data 1 is
+  // the number of extra Tavern spells offered since patch 37.2, not the bonus.)
   registerMinion('BG34_Giant_066', {
-    onSummoned: (b, self) => {
-      self.side.spellAttackBonus += sd(b, self, 1, self.mult);
-      self.side.spellHealthBonus += sd(b, self, 1, self.mult);
+    onSummoned: (_b, self) => {
+      self.side.spellAttackBonus += 2 * self.mult;
+      self.side.spellHealthBonus += 2 * self.mult;
     },
-    onSelfDeath: (b, self) => {
+    onSelfDeath: (_b, self) => {
       const s = self.side;
-      s.spellAttackBonus = Math.max(0, s.spellAttackBonus - sd(b, self, 1, self.mult));
-      s.spellHealthBonus = Math.max(0, s.spellHealthBonus - sd(b, self, 1, self.mult));
+      s.spellAttackBonus = Math.max(0, s.spellAttackBonus - 2 * self.mult);
+      s.spellHealthBonus = Math.max(0, s.spellHealthBonus - 2 * self.mult);
     },
   });
 
   // Timewarped Deios (T5): Your Battlecries, Deathrattles, and Rallies trigger twice (golden: three
   // times). Implemented by the engine (`deathrattleMultiplier` / `rallyMultiplier`).
   registerMinion('BG34_Giant_376', {});
+
+  // =========================================================================
+  // Patch 37.2 Timewarped minions
+  // =========================================================================
+
+  // Timewarped Hardlight (T5): Divine Shield. After a friendly Divine Shield prevents damage, gain that
+  // much Attack (golden: twice that much).
+  registerMinion('BG37_176', {
+    onFriendlyShieldPrevented: (b, self, _shielded, amount) => {
+      if (isAlive(self)) buff(b, self, amount * self.mult, 0);
+    },
+  });
+
+  // Timewarped Mecherel (T5): Divine Shield. After another friendly minion loses Divine Shield, gain
+  // Divine Shield.
+  registerMinion('BG37_181', {
+    onFriendlyDivineShieldLost: (b, self, lost) => {
+      if (lost !== self && isAlive(self)) giveDivineShield(b, self);
+    },
+  });
+
+  // Timewarped Replicator (T5): Deathrattle: Discard your 2 right-most cards to summon a Timewarped
+  // Replicator (golden: a Golden one). Nothing happens with fewer than 2 cards in hand (assumption).
+  registerMinion('BG37_515', {
+    deathrattle: (b, self, ctx) => {
+      const n = Math.max(1, sd(b, self, 1, 2));
+      const hand = self.side.hand;
+      if (hand.length < n) return;
+      hand.splice(hand.length - n, n);
+      summonForDeath(b, self, ctx, 'BG37_515', 1, { golden: ctx.golden });
+    },
+  });
+
+  // Timewarped Bubblebot (T5): Start of Combat: Give adjacent minions Divine Shield. If any already
+  // have it, it takes 2 more hits to break (golden: 3).
+  registerMinion('BG37_Giant_172', {
+    startOfCombat: (b, self) => {
+      for (const t of neighbours(self)) {
+        if (t.divineShield) setCounter(t, SHIELD_HITS, counter(t, SHIELD_HITS, 0) + sd(b, self, 1, self.golden ? 3 : 2));
+        else giveDivineShield(b, t);
+      }
+    },
+  });
+
+  // Timewarped Cage Gnawer (T5): Whenever another friendly Beast attacks, cast Goldrinn's Blessing
+  // (golden: twice).
+  registerMinion('BG37_Giant_303', {
+    onFriendlyAttack: (b, self, attacker) => {
+      if (attacker === self || !isBeast(attacker)) return;
+      for (let i = 0; i < self.mult; i++) castSpell(b, self.side, GOLDRINNS_BLESSING);
+    },
+  });
+
+  // Timewarped Soldier (T3): Whenever this gains stats, also give the stats to your Deity (golden: double).
+  registerMinion('BG37_Giant_521', {
+    init: (b) => void (b.watchStatGain = true),
+    onFriendlyGainedStats: (b, self, target, attack, health) => {
+      if (target === self) giveDeity(b, self.side, attack * self.mult, health * self.mult);
+    },
+  });
+
+  // Timewarped Converter (T5): Deathrattle: Give your Deity +4/+4 (golden +8/+8; improved by discarded
+  // cards: script data 1/2).
+  registerMinion('BG37_Giant_528', {
+    deathrattle: (b, self, ctx) => giveDeity(b, self.side, sd(b, self, 1, 4 * ctx.mult), sd(b, self, 2, 4 * ctx.mult)),
+  });
+
+  // Timewarped Spawn of N'Zoth (T5): Deathrattle: Give this minion's maximum stats to your Deity
+  // (golden: double).
+  registerMinion('BG37_Giant_531', {
+    deathrattle: (b, self, ctx) => {
+      const a = Math.max(0, self.attack - self.auraAttack);
+      const h = Math.max(1, self.maxHealth - self.auraHealth);
+      giveDeity(b, self.side, a * ctx.mult, h * ctx.mult);
+    },
+  });
+
+  // Timewarped Eye of Go'rath (T5): Start of Combat: Gain the stats of your Deity (golden: double) -
+  // the pending stats, or the awakened Deity's.
+  registerMinion('BG37_Giant_534', {
+    startOfCombat: (b, self) => {
+      const d = self.side.deity;
+      if (!d) return;
+      const a = d.minion && !d.minion.removed ? d.minion.attack : d.attack;
+      const h = d.minion && !d.minion.removed ? d.minion.health : d.health;
+      buff(b, self, Math.max(0, a) * self.mult, Math.max(0, h) * self.mult);
+    },
+  });
+
+  // Timewarped Contortionist (T3): Rally: Your Tavern spells give an extra +1/+1 this game (golden +2/+2).
+  registerMinion('BG37_Giant_806', {
+    rally: (b, self) => {
+      self.side.spellAttackBonus += sd(b, self, 1, self.mult);
+      self.side.spellHealthBonus += sd(b, self, 2, self.mult);
+    },
+  });
+
+  // Timewarped Sergeant (T5): Deathrattle: Give your other minions +3 Health (golden +6; improved after
+  // it gains Attack: script data 1 - gains during this combat are not counted).
+  registerMinion('BG37_Giant_820', {
+    deathrattle: (b, self, ctx) => buffAll(b, self.side, 0, sd(b, self, 1, 3 * ctx.mult), undefined, self),
+  });
+
+  // Timewarped Nightmare (T5): Deathrattle: Give a different friendly Undead "Deathrattle: Summon a
+  // Timewarped Nightmare" (golden: a Golden one).
+  registerMinion('BG37_Giant_822', {
+    deathrattle: nightmareDeathrattle('BG37_Giant_822', (g) => (g ? 'BG37_Giant_822_G' : 'BG37_Giant_822')),
+  });
+
+  // Timewarped Sabercat (T5): Whenever a friendly Deathrattle minion dies, your Tavern spells give an
+  // extra +1 Attack this game (golden +2).
+  registerMinion('BG37_Giant_823', {
+    onFriendlyDeath: (b, self, dead) => {
+      if (dead !== self && hasDeathrattle(dead)) self.side.spellAttackBonus += sd(b, self, 1, self.mult);
+    },
+  });
+
+  // Timewarped Phalanx (T5, all types): Deathrattle: Give a friendly minion of each type +2/+2
+  // permanently (golden +4/+4; improves after you play a minion with no type: script data 1/2).
+  registerMinion('BG37_Giant_894', {
+    deathrattle: (b, self, ctx) => buffEachType(b, self.side, sd(b, self, 1, 2 * ctx.mult), sd(b, self, 2, 2 * ctx.mult)),
+  });
+
+  // Timewarped Amalgadon (T5, all types): Divine Shield, Taunt, Windfury, Venomous. Deathrattle: Summon
+  // two 1/1 Plants (golden: four).
+  registerMinion('BG37_Giant_900', {
+    deathrattle: (b, self, ctx) => void summonForDeath(b, self, ctx, PLANT, 2 * ctx.mult),
+  });
+
+  // Timewarped Breakout (T3): Battlecry, Deathrattle, and Rally: Get a Lockbox; if you already have one,
+  // it opens sooner instead (no card).
+  const breakoutGet = (b: Battle, self: Minion) => {
+    if (!self.side.hand.some((h) => h.cardId.startsWith('BG36_520t'))) cardsAddedToHand(b, self.side, 1);
+  };
+  registerMinion('BG37_Giant_230', {
+    deathrattle: (b, self) => breakoutGet(b, self),
+    rally: (b, self) => breakoutGet(b, self),
+  });
+
+  // Get a card (golden: 2): Cub (DR: Goldrinn's Blessing), Mount (DR + Rally: Dragonstorm), Sweet Tooth
+  // (DR: Corrupted Coin), Scrapsmith (DR: Blood Gem), Thunder Knight (DR: Command the Elements).
+  registerMinion('BG37_Giant_302', getsCards(1, 'deathrattle'));
+  registerMinion('BG37_Giant_400', getsCards(1, 'deathrattle', 'rally'));
+  registerMinion('BG37_Giant_535', getsCards(1, 'deathrattle'));
+  registerMinion('BG37_Giant_816', getsCards(1, 'deathrattle'));
+  registerMinion('BG37_Giant_830', getsCards(1, 'deathrattle'));
 
   // =========================================================================
   // Cards gained in combat: only the hand count matters (The Shadow of Doubt, Timewarped Peggy).
@@ -877,7 +1020,6 @@ export function registerTimewarped(): void {
   registerMinion('BG34_Giant_302', avengeGetsCards(3, 1)); // Copter: Avenge (3): Get a random Mech
   registerMinion('BG34_Giant_598', avengeGetsCards(4, 1)); // Mothership: Avenge (4): Get a random Protoss minion
   registerMinion('BG34_Giant_605', avengeGetsCards(4, 1)); // Traveler: Avenge (4): Get a 1-Cost Minor Timewarp card
-  registerMinion('BG34_PreMadeChamp_022', avengeGetsCards(2, 1)); // Prismscale: Avenge (2): Get an Azerite Empowerment
   // Timewarped Stormcloud: Deathrattle and Avenge (3): Get a Tavern Tempest (golden: 2).
   registerMinion('BG34_PreMadeChamp_031', { ...avengeGetsCards(3, 1), ...getsCards(1, 'deathrattle') });
 
@@ -956,6 +1098,57 @@ export function registerTimewarped(): void {
       'BG34_PreMadeChamp_078', // Bandit - start of turn
       'BG34_PreMadeChamp_083', // Anub'arak - after you play an Undead
       'BG34_PreMadeChamp_090', // Clefthoof - end of turn
+      'BG34_Giant_205', // Nalaa - end of turn (patch 37.2)
+      'BG34_PreMadeChamp_022', // Prismscale - end of turn (patch 37.2)
+      // Patch 37.2 Timewarped minions
+      'BG37_170', // Muscle-o-Tron - mission: Magnetize in the Tavern
+      'BG37_516', // Cutlassier - mission: cards added to hand (reward: Tavern spell bonus)
+      'BG37_Giant_170', // Recyclebot - when sold
+      'BG37_Giant_171', // Sanctifier - end of turn
+      'BG37_Giant_231', // Concierge - spell costs
+      'BG37_Giant_232', // Deliverer - Activate: Discover
+      'BG37_Giant_233', // Looter - Tavern offers
+      'BG37_Giant_301', // Fruit Vendor - Activate: get cards
+      'BG37_Giant_304', // Assistant - Battlecry and Rally: Fodder in Refreshes (Tavern)
+      'BG37_Giant_305', // Picky Eater - Activate: consume from the Tavern
+      'BG37_Giant_306', // Reverber Drake - Activate: Echoing Roar (end of turn)
+      'BG37_Giant_307', // Traverser - end of turn
+      'BG37_Giant_401', // Engineer - Activate: end of turn effects
+      'BG37_Giant_402', // Future Fighter - Tavern costs
+      'BG37_Giant_500', // Huhuran - whenever you play a minion
+      'BG37_Giant_502', // Mosher - Resilient (keyword); Activate
+      'BG37_Giant_503', // Terrorguard - Fodder in Refreshes
+      'BG37_Giant_520', // Necromancer - Reborn; Activate (Reborn in the snapshot)
+      'BG37_Giant_522', // Willbreaker - Activate: get spells
+      'BG37_Giant_523', // Duke - discarded cards: in the snapshot stats
+      'BG37_Giant_524', // Rot - spells cast on it: get a card (3 times per turn)
+      'BG37_Giant_525', // Tumor - whenever you discard
+      'BG37_Giant_526', // K'Thir - Activate: discard
+      'BG37_Giant_529', // Voidpriest - after you discard
+      'BG37_Giant_532', // Bronze Gatekeeper - Magnetic, Resilient (keyword)
+      'BG37_Giant_533', // Clunker - Activate: Discover
+      'BG37_Giant_805', // Mycologist - Activate: Discover
+      'BG37_Giant_810', // Flat Tusk - after you spend Gold
+      'BG37_Giant_811', // Endurer - after you play a Blood Gem (in the Tavern)
+      'BG37_Giant_815', // Prophet of the Boar - after you play a Quilboar
+      'BG37_Giant_825', // Graverobber - Activate (its Deathrattle enchantment is reported, see simulate.ts)
+      'BG37_Giant_826', // Mirror Mage - Activate: get a copy
+      'BG37_Giant_831', // Nether Construct - Activate: Tavern stats
+      'BG37_Giant_835', // Outpourer - whenever you play an Elemental
+      'BG37_Giant_836', // Avalanche Caller - Activate: sell
+      'BG37_Giant_891', // Clan Trainer - Activate (stats in the snapshot)
+      'BG37_Giant_892', // Wallow - Activate: Discover
+      'BG37_Giant_893', // Murozond - Activate: Discover
+      'BG37_Giant_895', // Sr. Scout - when sold
+      'BG37_Giant_896', // Reflector - after you cast a Tavern spell on a minion (Tavern)
+      'BG37_Giant_897', // Tickatus - Activate: Discover
+      'BG37_Giant_899', // Morchie - Activate: Discover
+      'BG37_Giant_901', // Ball of Minions - Activate
+      'BG37_Giant_902', // Tour Group - whenever you play a card
+      'BG37_Giant_910', // Holmes - Activate: guess
+      'BG37_Giant_911', // Amalgam of the Deep - Activate: Discover
+      'BG37_Giant_910t', // No Minions (a guess card)
+      PLANT,
     ],
     { noCombatEffect: true },
   );

@@ -95,6 +95,9 @@ export function displayName(e: Entity, db: CardDb): string {
   return e.cardId;
 }
 
+/** KEYWORD_RESILIENT (patch 37.2; not in the generated GameTag enum yet). */
+export const KEYWORD_RESILIENT = 4983;
+
 function keywordsOf(e: Entity, db: CardDb): MinionKeywords {
   const g = (t: number) => (e.tags.get(t) ?? 0) > 0;
   const k: MinionKeywords = {};
@@ -110,6 +113,7 @@ function keywordsOf(e: Entity, db: CardDb): MinionKeywords {
   if (g(T.START_OF_COMBAT)) k.startOfCombat = true;
   if (g(T.AVENGE)) k.avenge = true;
   if (g(T.MAGNETIC)) k.magnetic = true;
+  if (g(KEYWORD_RESILIENT)) k.resilient = true;
   const card = db.get(e.cardId);
   if (card?.mechanics.includes('CLEAVE')) k.cleave = true;
   return k;

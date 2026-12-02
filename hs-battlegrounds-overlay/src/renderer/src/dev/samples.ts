@@ -46,6 +46,7 @@ const MECH_TO_KW: Record<string, keyof MinionKeywords> = {
   START_OF_COMBAT: 'startOfCombat',
   AVENGE: 'avenge',
   MAGNETIC: 'magnetic',
+  RESILIENT: 'resilient',
 };
 
 const KW_TO_TAG: Record<keyof MinionKeywords, string> = {
@@ -62,6 +63,7 @@ const KW_TO_TAG: Record<keyof MinionKeywords, string> = {
   startOfCombat: 'START_OF_COMBAT',
   avenge: 'AVENGE',
   magnetic: 'MAGNETIC',
+  resilient: 'RESILIENT',
 };
 
 type M = [cardId: string, attack?: number, health?: number, extra?: { golden?: boolean; damage?: number; kw?: MinionKeywords }];

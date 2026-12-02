@@ -15,6 +15,7 @@ import {
   setCounter,
   tribeFilter,
 } from './helpers';
+import { getsCards } from './aberration';
 
 const isDragon = tribeFilter('DRAGON');
 
@@ -130,8 +131,25 @@ export function registerDragons(): void {
     startOfCombat: (b, self) => buffAll(b, self.side, sd(b, self, 1, 4 * self.mult), sd(b, self, 2, 4 * self.mult), isDragon),
   });
 
+  // Fire-forged Evoker (T6): Start of Combat: Give your Dragons +2/+2 (golden +4/+4; improves after
+  // Tavern spells: script data 1/2).
+  registerMinion('BG32_822', {
+    startOfCombat: (b, self) => buffAll(b, self.side, sd(b, self, 1, 2 * self.mult), sd(b, self, 2, 2 * self.mult), isDragon),
+  });
+
+  // Timeless Mount (T4): Deathrattle and Rally: Get an Echoing Roar (golden: 2).
+  registerMinion('BG37_304', getsCards(1, 'deathrattle', 'rally'));
+
   registerMinion(
     [
+      'BG28_590', // Emerald Proto-Whelp (end of turn)
+      'BG37_009', // Future Fighter (end of turn: cost reduction)
+      'BG31_300', // Reverber Drake (battlecry: Echoing Roar, an end-of-turn buff)
+      'BG37_012', // Twilight Traverser (end of turn: get a card)
+      'BG31_301', // Efficient Engineer (Activate: end-of-turn effects)
+      'BG28_595', // Ignition Specialist (end of turn: get spells)
+      'BG24_003', // Nether Drake (end of turn)
+      'BG37_011', // Scaled Sovereign (Activate: Dragonstorm, an end-of-turn buff)
       'BG36_240', // Hired Mount
       'BG36_242', // Bronze Timewalker (Rally: get a card)
       'BG29_813', // Persistent Poet (keeps stats: shop)

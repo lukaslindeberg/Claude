@@ -2,9 +2,9 @@
  * Aberration handlers, incl. the Deity (Old God) mechanic.
  *
  * Deity model: the side's Deity (from playerTags BACON_GLOBAL_OLD_GOD_DBID /
- * BACON_OLD_GOD_ATTACK / BACON_OLD_GOD_HEALTH) awakens - is summoned - after 4
- * friendly Aberrations died this combat. "Give your Deity +X/+Y" buffs the
- * pending stats, or the awakened minion.
+ * BACON_OLD_GOD_ATTACK / BACON_OLD_GOD_HEALTH) awakens - is summoned - after X
+ * friendly Aberrations died this combat ("Deity (X)": C'Thun 4, N'Zoth 3, Y'Shaarj 4).
+ * "Give your Deity +X/+Y" buffs the pending stats, or the awakened minion.
  */
 import { getMinionHandler, registerMinion } from './registry';
 import {
@@ -76,7 +76,8 @@ export const avengeGetsCards = (avenge: number, n: number): CardHandler => ({
 });
 
 export function registerAberrations(): void {
-  // Underrot Spawn (T2): Deathrattle: Summon an 0/2 Tentacle with Taunt. Give your minions +1 Attack.
+  // Underrot Spawn (T2): Deathrattle: Summon a 1/1 Tentacle. Give your minions +1 Attack (golden: two
+  // Tentacles, +2 Attack).
   registerMinion('BG36_116', {
     deathrattle: (b, self, ctx) => {
       summonForDeath(b, self, ctx, TENTACLE, ctx.mult);
@@ -146,11 +147,12 @@ export function registerAberrations(): void {
     },
   });
 
-  // Y'Shaarj (Deity): Deathrattle: Summon your first 2 Aberrations that died this combat with their
-  // maximum stats (except Deities).
+  // Y'Shaarj (Deity (4)): Deathrattle: Summon your first 2 Aberrations that died this combat with their
+  // max stats (except Deities) (golden: 4). Script data 1 is the Deity threshold since patch 37.2;
+  // the count is script data 2.
   registerMinion('BGFYM_011', {
     deathrattle: (b, self, ctx) => {
-      const n = sd(b, self, 1, 2 * ctx.mult);
+      const n = sd(b, self, 2, 2 * ctx.mult);
       const dead = self.side.deadThisCombat.filter((m: Minion) => hasTribe(m, 'ABERRATION') && !m.isDeity && m !== self);
       for (const d of dead.slice(0, n)) {
         const m = copyMinion(b, d);
@@ -159,6 +161,72 @@ export function registerAberrations(): void {
       }
     },
   });
+
+  // N'Zoth (Deity (3)): Taunt. Deathrattle: Return to sleep. Reawakens after 3 friendly Aberrations die
+  // (except Deities). Assumption: it comes back with the stats it had (its buffs are kept).
+  registerMinion('BGFYM_009', {
+    deathrattle: (b, self, ctx) => {
+      const d = self.side.deity;
+      if (!d || d.minion !== self || ctx.artificial) return;
+      d.attack = Math.max(0, self.attack - self.auraAttack);
+      d.health = Math.max(1, self.maxHealth - self.auraHealth);
+      d.minion = null;
+      d.awakened = false;
+      d.progress = 0;
+      d.threshold = Math.max(1, sd(b, self, 2, 3));
+    },
+  });
+
+  // Erupting Eyestalk (T3): Whenever you summon an Aberration, give this and your Deity +2/+1 (golden +4/+2).
+  registerMinion('BG37_050', {
+    onFriendlySummon: (b, self, summoned) => {
+      if (!hasTribe(summoned, 'ABERRATION')) return;
+      const a = sd(b, self, 1, 2 * self.mult);
+      const h = sd(b, self, 2, self.mult);
+      buff(b, self, a, h);
+      giveDeity(b, self.side, a, h);
+    },
+  });
+
+  // Underrot Infestor (T4): Deathrattle: Summon two 1/1 Tentacles (golden: four). Give them this
+  // minion's Attack.
+  registerMinion('BG37_051', {
+    deathrattle: (b, self, ctx) => {
+      const atk = Math.max(0, self.attack - self.auraAttack);
+      for (const t of summonForDeath(b, self, ctx, TENTACLE, 2 * ctx.mult)) if (atk > 0) buff(b, t, atk, 0);
+    },
+  });
+
+  // Vindictive Preacher (T4): Avenge (3): Give your Deity +7/+X (golden +14/+X; X = script data 3).
+  registerMinion('BG37_054', {
+    avenge: 3,
+    onAvenge: (b, self) => giveDeity(b, self.side, sd(b, self, 2, 7 * self.mult), sd(b, self, 3, 7 * self.mult)),
+  });
+
+  // Tainted Tormentor (T5): Whenever you summon an Aberration, give it +3 Attack (golden +6; improved
+  // by discarded cards: script data 1).
+  registerMinion('BG37_049', {
+    onFriendlySummon: (b, self, summoned) => {
+      if (hasTribe(summoned, 'ABERRATION')) buff(b, summoned, sd(b, self, 1, 3 * self.mult), 0);
+    },
+  });
+
+  // Merciless Warden (T6): Avenge (4): Deal damage equal to this minion's Attack to the highest-Health
+  // enemy minion (golden: twice).
+  registerMinion('BG37_510', {
+    avenge: 4,
+    onAvenge: (b, self) => {
+      for (let i = 0; i < self.mult; i++) {
+        const t = highestBy(b, aliveMinions(self.side.opponent), (m) => m.health);
+        if (t) dealDamage(b, self, t, self.attack);
+      }
+    },
+  });
+
+  // Sickly Ooze (T3): Rally: Get a Growing Ooze. Ominous Ooze (T5): Battlecry and Deathrattle: Get a
+  // Growing Ooze (golden: 2). Only the cards reaching the hand matter in combat.
+  registerMinion('BG37_521', getsCards(1, 'rally'));
+  registerMinion('BG37_514', getsCards(1, 'deathrattle'));
 
   // Dark Puppeteer (T6): Deathrattle: Your Tavern spells give an extra +4 Health this game.
   registerMinion('BG36_104', {
@@ -189,6 +257,9 @@ export function registerAberrations(): void {
       'BG36_097', // Mindbender Ghur'sha (discard)
       'BG36_320', // Mysterious K'Thir
       'BG36_300', // N'raqi Frostcaller
+      'BG37_512', // Faceless Necromancer (Reborn; Activate: Reborn until next turn - in the snapshot)
+      'BG37_052', // Shambling Shadowfiend (Activate: discard for Gold)
+      'BG36_305', // Growing Ooze (discard effect)
       TENTACLE,
       'TB_BaconShop_HERO_29_Buddy', // Tentacle of C'Thun
     ],

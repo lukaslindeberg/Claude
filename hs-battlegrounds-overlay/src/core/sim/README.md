@@ -1,6 +1,6 @@
 # Battlegrounds combat simulator (`src/core/sim`)
 
-Original Monte Carlo simulator for Hearthstone Battlegrounds combat (patch 37.0.2 card data).
+Original Monte Carlo simulator for Hearthstone Battlegrounds combat (patch 37.2.0 card data, build 258741).
 No third-party simulator code is used.
 
 ```ts
@@ -81,7 +81,9 @@ sim/
      death phase. If the attacker or the target died, the attack fizzles.
    - Simultaneous damage: attacker to target (+ Cleave on its neighbours), target to attacker.
      Divine Shield absorbs a hit (0 damage never pops it). Venomous/Poisonous destroy a minion they
-     damage; Venomous is then lost (not lost when the hit was absorbed by Divine Shield).
+     damage; Venomous is then lost (not lost when the hit was absorbed by Divine Shield). A Resilient
+     target ("Takes half damage when attacked", Bonus Keyword since 37.2) takes half of the attacker's
+     damage, rounded down (the rounding is an assumption; Cleave neighbours take full damage).
    - Kill/overkill (`onKill`) and "after attack" triggers, then a death phase.
 4. **Death phase** (`deaths.ts`), repeated until stable: remove dead minions (the active side
    first, left to right, remembering their slots); per death, bookkeeping, Avenge counters and
@@ -148,6 +150,9 @@ registerEnchantment('BG22_HERO_001p_t1e', { deathrattle: EARTH_DR });
 | `onDamaged(b, self, amount, source)` | whenever this takes damage (also fatal) |
 | `onFriendlyDealtDamage(b, self, dealer, target, amount)` | another friendly minion dealt damage |
 | `onDivineShieldChanged(b, self, has)` / `onFriendlyDivineShieldLost(b, self, lost)` | shield changes |
+| `onFriendlyShieldPrevented(b, self, shielded, amount)` | a friendly Divine Shield absorbed `amount` damage (Timewarped Hardlight) |
+| `onFriendlyKeywordGained(b, self, target)` | a friendly minion gained a Bonus Keyword it did not have (`giveTaunt` / `giveDivineShield` / `giveReborn` / `giveVenomous` / `giveWindfury` / `giveResilient`) |
+| `onExcessSummon(b, self, excess)` | "whenever you would summon an excess minion": a summon did not fit (`summon` returned false; `summonTokens` reports every token that did not fit) |
 | `onFriendlyDeath(b, self, dead)` / `onEnemyDeath(b, self, dead)` / `onSelfDeath(b, self)` | deaths |
 | `onFriendlySummon` / `afterFriendlySummon(b, self, summoned)` | "whenever" / "after" you summon (not self) |
 | `onFriendlyReborn(b, self, reborn)` | after a friendly minion was Reborn |
@@ -172,7 +177,9 @@ gives minions summoned in combat an aura that the snapshot stats already include
 
 Useful helpers (`cards/helpers.ts`): `summonForDeath`, `summonRightOf`, `summonTokens`, `summon`,
 `buff`, `buffAll`, `dealDamage`, `destroy`, `giveDivineShield`, `giveReborn`, `giveTaunt`,
-`giveVenomous`, `playBloodGem`, `castSpell`, `giveDeity`, `attackImmediately`,
+`giveVenomous`, `giveWindfury`, `giveResilient` (all `(b, m)`; they fire the "gains a Bonus Keyword"
+event), `BONUS_KEYWORDS`, `giveRandomBonusKeyword`, `bonusKeywordCount` ("each different Bonus Keyword
+in your warband"), `removeBonusKeywords`, `playBloodGem`, `castSpell`, `giveDeity`, `attackImmediately`,
 `triggerDeathrattlesArtificially`, `queueSpaceSummon`, `randomFriendly(ies)`, `randomPoolMinion`,
 `highestBy`, `leftMost`, `rightMost`, `neighbours`, `highestInHand`, `summonFromHand`,
 `summonBeetles`, `improveBeetles`, `buffHandCard` (stat gains of cards in hand), `improveUndeadAttack`, `counter`/`setCounter` (per-combat
@@ -195,34 +202,46 @@ snapshot's `BG20_GEMe2` enchantment script data 1/2 plus gems played on it in co
 `SIM_*` keys have no single game tag (they come from player enchantments); the tracker may fill
 them in when it can, otherwise the defaults apply.
 
-## Coverage (patch 37.0.2, 302 pool minions)
+## Coverage (patch 37.2.0, 278 pool minions)
 
 "Combat handler" = effect implemented; "no combat effect" = explicitly verified to only matter in
-the shop (battlecries, sell effects, "get a card" rallies/deathrattles, Tavern buffs) - their
-keywords and snapshot stats are still simulated. Counted by first tribe.
+the shop (battlecries, sell effects, end/start of turn, Activate, missions whose progress is not in the
+input, Tavern buffs) - their keywords and snapshot stats are still simulated. "Get a card" rallies /
+deathrattles count as a combat handler when they notify the hand (`getsCards`). Counted by first tribe.
 
 | Tribe | Combat handler | No combat effect | Keyword-only | Unsupported |
 |---|---:|---:|---:|---|
-| Beast | 17 | 5 | 0 | - |
-| Undead | 19 | 5 | 0 | - |
-| Dragon | 11 | 11 | 1 | - |
-| Quilboar | 12 | 15 | 0 | - |
-| Aberration | 11 | 16 | 0 | - |
-| Murloc | 9 | 15 | 0 | - |
-| Mech | 8 | 17 | 0 | - |
-| Naga | 5 | 18 | 0 | - |
-| Neutral | 7 | 24 | 0 | - |
-| Pirate | 6 | 19 | 0 | - |
-| Elemental | 2 | 20 | 1 | - |
-| Demon | 1 | 21 | 0 | - |
-| All-type | 3 | 3 | 0 | - |
-| **Total** | **111** | **189** | **2** | **0** |
+| Undead | 17 | 6 | 1 | - |
+| Mech | 15 | 8 | 1 | - |
+| Beast | 15 | 8 | 0 | - |
+| Quilboar | 14 | 10 | 0 | - |
+| Aberration | 12 | 13 | 0 | - |
+| Neutral | 8 | 24 | 1 | - |
+| Dragon | 8 | 16 | 0 | - |
+| Murloc | 7 | 18 | 0 | - |
+| Pirate | 7 | 17 | 0 | - |
+| Elemental | 6 | 17 | 1 | - |
+| Demon | 3 | 19 | 1 | - |
+| All-type | 2 | 2 | 0 | - |
+| Naga | 0 | 1 | 0 | - |
+| **Total** | **114** | **159** | **5** | **0** |
 
-Timewarped minions (158, `cards/timewarped.ts`, not in the pool counts above):
+Patch 37.2 (build 258741) added 67 new pool minions (mostly `BG37_*`), brought 41 older ones back and
+rotated 132 out: of the 108 new / returning minions 48 got a combat handler, 55 were verified to have no
+combat effect (8 of them with a `battlecry` hook for Rylak/Greenskeeper triggers) and 5 were already
+handled (Sewer Rat, Mantid Queen, Kangor's Apprentice, Gentle Djinni, Ancestral Automaton). Reworked cards
+whose handler changed: Goldrinn (+5/+5 this game), Lurking Leviathan, Sanguine Champion, Hackerfin
+("repeat for each different Bonus Keyword"), Sin'dorei Straight Shot (removes all Bonus Keywords),
+Mantid Queen (+5/+5 and a random Bonus Keyword per type), Very Hungry Winterfinner, Y'Shaarj (its count
+moved to script data 2: script data 1 is now "Deity (X)"), the Deity threshold (per Deity: C'Thun 4,
+N'Zoth 3, Y'Shaarj 4) and the Timewarped Goldrinn (casts Goldrinn's Blessing), Hooktail, Hyena,
+Saurolisk, Collector ("another Golden minion"), Lubber (+2/+2), Nalaa and Prismscale (now end of turn).
+
+Timewarped minions (228, `cards/timewarped.ts`, not in the pool counts above):
 
 | Group | Combat handler | No combat effect | Keyword-only | Unsupported |
 |---|---:|---:|---:|---|
-| Timewarped | 85 | 72 | 0 | 1: Festergut (random "Undead Creation": its parts are not in the card data) |
+| Timewarped | 106 | 118 | 3 | 1: Festergut (random "Undead Creation": its parts are not in the card data) |
 
 Engine hooks added for them: `onFriendlyAttacked` (Arm), `onFriendlyGainedAttack` (Whelp Smuggler; enabled by
 `b.watchAttackGain`), `rallyMultiplier` / Deios in `deathrattleMultiplier`, `IMMUNE_WHILE_ATTACKING` (Viper) and
@@ -230,14 +249,15 @@ Engine hooks added for them: `onFriendlyAttacked` (Arm), `onFriendlyGainedAttack
 source's script data but not its per-minion state; Astrogill (in-hand effect) and Jungle King's "improves" are
 ignored; Peggy only sees cards counted by `cardsAddedToHand`.
 
-Battlecries (`cards/battlecries.ts`): 16 pool/Timewarped/Duos Battlecries with a combat effect get a
-`battlecry` hook (Hackerfin, Captain Sanders, Disguised Graverobber, Joyous, Forest Rover, ...); 24
-"Get a card" Battlecries count as cards added to hand; all other Battlecries do nothing in combat.
-They run when Timewarped Greenskeeper, Rylak Metalhead, Rylak Portrait or Battle Horn trigger them.
+Battlecries (`cards/battlecries.ts`): 22 pool/Timewarped/Duos Battlecries with a combat effect get a
+`battlecry` hook (Hackerfin, Captain Sanders, Disguised Graverobber, Joyous, Forest Rover, Alleycat,
+Dauntless Adventurer, Ambitious Recruit, ...); 37 "Get a card" Battlecries count as cards added to hand;
+all other Battlecries do nothing in combat. They run when Timewarped Greenskeeper, Rylak Metalhead,
+Timewarped Rylak, Rylak Portrait or Battle Horn trigger them.
 
 Non-pool minions that current games can produce were found by following token ids, minion names in
 card text and `BACON_EVOLUTION_CARD_ID` from the pool, Timewarped minions, the heroes (hero powers,
-Buddies) and trinkets in play (community stats, patch 37.0.2): 174 reachable. 104 have no combat
+Buddies) and trinkets in play (community stats, patch 37.0.2; not redone for 37.2): 174 reachable. 104 have no combat
 effect beyond keywords/stats; 68 are handled (47 Buddies / hero-power tokens added in
 `cards/buddies.ts`, incl. Mishmash and Titanic Guardian through the `onFriendlyGainedStats` event, the rest
 already elsewhere); 1 stays reported (Festergut).
@@ -246,8 +266,10 @@ Also implemented: 22 non-pool minions that appear through tokens/portraits/Ghast
 effects (Sewer Rat, Kaboom Bot, Scallywag, Fish of N'Zoth, Selfless Hero, Harvest Golem, Cave Hydra,
 Foe Reaper, Imp Gang Boss, Nest Swarmer, Runed Progenitor, Silky Shimmermoth, Impulsive Trickster,
 Prized Promo-Drake, Bassgill, Stomping Stegodon, Fishbait, Ancestral Automaton, Flourishing
-Frostling, Timewarped Nest Swarmer, C'Thun and Y'Shaarj Deities); 26 hero powers (+2 reported only
-after use), 104 trinket ids (incl. greater versions), 12 quest rewards, 4 anomalies. Dark Paradox is handled per Dark Gift variant (`BG36_360t*`).
+Frostling, Timewarped Nest Swarmer, C'Thun, N'Zoth and Y'Shaarj Deities, Recurring Nightmare); 26 hero
+powers (+2 reported only after use), 105 trinket ids (incl. greater versions; Assembler Portrait since
+37.2), 12 quest rewards, 4 anomalies. Enchantments carrying a combat effect: Unholy Ritual (`BG37_900e`)
+and Nightmare Inside (`BG26_055e`) Deathrattles. Dark Paradox is handled per Dark Gift variant (`BG36_360t*`).
 
 Out-of-pool minions (`cards/legacy.ts`): the cards most often reported when replaying the fixture logs of
 older patches - 33 with a combat handler (Rat Pack, Icky Imp, Imprisoner, Tunnel Blaster, Arid Atrocity,
@@ -260,7 +282,7 @@ minion types that died this combat)) were checked against `bg_hero_reroll_213490
 ids are missing from the bundled data (pre-2021 logs: `CFM_316`, `GVG_062`, `BGS_025`, ...) stay reported.
 
 Replaying every fixture log, the anonymised `test/sim/fixtures/real-combats.json` and a private set of
-275 recent live fights (Nov 2026, solo and duos), 38 of 366 fights are still reported (was 70): 3 of the
+275 live fights (Nov 2026, solo and duos; measured with the 37.0.2 card data), 38 of 366 fights are still reported (was 70): 3 of the
 275 live fights (Lock and Load after use; was 9) and 35 of 87 fixture-log fights, all of those from three
 2020-2022 logs with cards missing from the bundled data. The most likely result was called in 86.6% of
 fights (was 85.5%), mean Brier score 0.188 (was 0.198).
@@ -285,18 +307,23 @@ fights (was 85.5%), mean Brier score 0.188 (was 0.198).
 - Start of Combat minion order alternates between sides; hero powers/trinkets before minions.
 - Reborn minions return as the base card (1 Health) plus "this game" bonuses; summoned "copies"
   keep current stats and granted deathrattles.
-- Deity: awakens after 4 friendly Aberration deaths (from `BG_OldGod` data) at the right end of the
-  board when there is space; C'Thun splits stats evenly (remainder random).
-- Cards added to hand in combat are only counted (for The Shadow of Doubt, 10-card limit) by the
-  "get a card" effects of the Naga/Pirate/Quilboar/Undead/Aberration/neutral files and a few side
-  effects (`cardsAddedToHand` in `cards/aberration.ts`); other files' "get" effects do not count.
+- Deity: awakens after X friendly Aberration deaths (the tracker's Secret Deity value, else the Deity
+  card's "Deity (X)" script data 1, else `BG_OldGod` data) at the right end of the board when there is
+  space; C'Thun splits stats evenly (remainder random). N'Zoth "returns to sleep" when it dies (not
+  when its Deathrattle is triggered by another effect) with the stats it had (buffs kept - assumed) and
+  reawakens after 3 more Aberration deaths (its script data 2).
+- Cards added to hand in combat are only counted (for The Shadow of Doubt, Peggy Sturdybone,
+  Timewarped Peggy, 10-card limit) by the "get a card" effects registered with `getsCards` /
+  `cardsAddedToHand` (`cards/aberration.ts`); "get a card" effects marked `noCombatEffect` (mostly
+  older Beast/Dragon/Elemental/Mech/Murloc cards) do not count.
 - Duos: the teammate board joins without Start of Combat; Sandy, Glorious Gloop and Summoning Sphere
   copy from `SimSide.teammate` (they do nothing without it).
 - "Make Golden" in combat (Stolen Gold, Yu'lon Sticker, Golden Sandy) adds the card's base stats and
   switches to the golden card's script data.
 - Unsupported (reported): Lock and Load and Deadeye when the hero power was used this turn or its
   state is unknown (the removed minion / chosen target is not in the input; unused, they do nothing),
-  Assembler Portrait (Auto Assembler not simulated), the greater Mug of the Sire ("would summon a minion
+  Cunning Chameleon / Timewarped Graverobber carrying their copied-Deathrattle enchantment
+  (`BG37_321e`, `BG37_Giant_825e`: the copied minion is not in the input), the greater Mug of the Sire ("would summon a minion
   that doesn't fit": summons that fail are not all counted) and Thornspike Pauldron (the +X is unknown),
   Festergut. Dark Gift
   enchantments from the "Dark Gifts!" anomaly (Toreth's Blessing, Golemancy, ...) are ignored
@@ -319,6 +346,18 @@ fights (was 85.5%), mean Brier score 0.188 (was 0.198).
   from script data at combat start).
 - End-of-turn effects (Insurrectionist's Blade, Blood Goblet) and hero-damage effects (Rewinder
   Portrait, Unearthed Underling) resolve in the shop: their results are in the snapshot.
+
+- Patch 37.2 assumptions: Resilient rounds the halved damage down; Prototype Builder summons its
+  Automaton only while it is alive and copies the Bonus Keywords it has at that moment; Defense
+  Mechanism picks minions without Divine Shield; Timewarped Replicator needs 2 cards in hand (the combat
+  hand holds every card); U'cha's Monkey, Land Upheaver, Tainted Tormentor, Fire-forged Evoker and
+  Timewarped Sergeant use the improved values from script data (not improved again during the combat);
+  Crypt Crawler's deaths left are script data 3; Ossifier's uses left are script data 2; Ancestral
+  Automatons summoned in combat do not raise the count for later ones; Endurer, Reflector and Rot
+  ("after you play a Blood Gem" / "cast a Tavern spell on a minion") are treated as shop-only.
+- "Whenever a friendly minion gains a Bonus Keyword" fires when a `give*` action adds a keyword the
+  minion did not have (Divine Shield regained in combat counts); keywords present at Start of Combat
+  or carried by summoned minions do not.
 
 ## Unsupported detection (`findUnsupportedCards`)
 

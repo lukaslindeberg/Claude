@@ -6,7 +6,7 @@ import type { BgCard, Tribe } from '@shared/types';
 import type { CardDb } from '../../cards/cardDb';
 import { aliveMinions, endAnchor, indexOf, isAlive, rightOfAnchor } from '../engine/board';
 import { buff, summon } from '../engine/actions';
-import { emitHandStatsGained } from '../engine/events';
+import { emitExcessSummon, emitHandStatsGained } from '../engine/events';
 import { hasTribe, minionFromCard, minionFromSnapshot, type TokenOptions } from '../engine/minion';
 import type { Battle, DeathContext, HandMinion, Minion, SideState, SummonAnchor } from '../engine/types';
 
@@ -41,7 +41,11 @@ export function summonTokens(
   const out: Minion[] = [];
   for (let i = 0; i < count; i++) {
     const m = minionFromCard(b, side, cardId, opts);
-    if (!summon(b, side, m, anchor)) break;
+    if (!summon(b, side, m, anchor)) {
+      // The rest would not fit either: each is an "excess" summon (`summon` reported this one).
+      for (let k = i + 1; k < count; k++) emitExcessSummon(b, side, minionFromCard(b, side, cardId, opts));
+      break;
+    }
     out.push(m);
   }
   return out;

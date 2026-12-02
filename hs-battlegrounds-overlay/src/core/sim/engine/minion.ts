@@ -44,6 +44,7 @@ function blankMinion(b: Battle, side: SideState): Minion {
     reborn: false,
     stealth: false,
     cleave: false,
+    resilient: false,
     destroyed: false,
     removed: false,
     side,
@@ -129,6 +130,7 @@ export function minionFromSnapshot(b: Battle, side: SideState, s: MinionSnapshot
   m.reborn = !!(k.reborn || t.REBORN);
   m.stealth = !!(k.stealth || t.STEALTH);
   m.cleave = !!(k.cleave || t.CLEAVE);
+  m.resilient = !!(k.resilient || t.KEYWORD_RESILIENT || t['4983']);
   m.tags = t;
   m.snapshot = s;
   m.enchantments = s.enchantments ? s.enchantments.map((e) => e.cardId) : [];
@@ -150,6 +152,7 @@ export interface TokenOptions {
   reborn?: boolean;
   venomous?: boolean;
   windfury?: boolean;
+  resilient?: boolean;
 }
 
 /**
@@ -184,6 +187,7 @@ export function minionFromCard(b: Battle, side: SideState, cardId: string, opts:
   m.reborn = opts.reborn ?? hasMech(card, 'REBORN');
   m.stealth = hasMech(card, 'STEALTH');
   m.cleave = hasMech(card, 'CLEAVE');
+  m.resilient = opts.resilient ?? hasMech(card, 'RESILIENT');
   m.tags = (card?.tags as Record<string, number> | undefined) ?? EMPTY_TAGS;
   if (side.undeadAttackBonus && hasTribe(m, 'UNDEAD')) m.attack += side.undeadAttackBonus;
   m.handler = getMinionHandler(id, b.db);

@@ -1,6 +1,7 @@
 /** Elemental handlers. */
 import { registerMinion } from './registry';
-import { buffAll, dealDamage, neighbours, sd, tribeFilter } from './helpers';
+import { buff, buffAll, dealDamage, neighbours, sd, tribeFilter } from './helpers';
+import { getsCards } from './aberration';
 import { TAG } from '../engine/constants';
 
 const isElemental = tribeFilter('ELEMENTAL');
@@ -34,8 +35,36 @@ export function registerElementals(): void {
     },
   });
 
+  // Land Upheaver (T6): Deathrattle: Give your Elementals +2/+2 (golden: twice), improved by each
+  // Elemental played this game (current value: script data 1/2).
+  registerMinion('BG37_014', {
+    deathrattle: (b, self, ctx) => {
+      for (let i = 0; i < ctx.mult; i++) buffAll(b, self.side, sd(b, self, 1, 2), sd(b, self, 2, 2), isElemental);
+    },
+  });
+
+  // Whenever a friendly minion gains a Bonus Keyword: Driftaway Djinni (T3) gains +3/+4, Desert
+  // Duelist (T6) gives your minions +6/+6 (golden: twice each).
+  registerMinion('BG37_887', {
+    onFriendlyKeywordGained: (b, self) => {
+      for (let i = 0; i < self.mult; i++) buff(b, self, sd(b, self, 1, 3), sd(b, self, 2, 4));
+    },
+  });
+  registerMinion('BG37_888', {
+    onFriendlyKeywordGained: (b, self) => {
+      for (let i = 0; i < self.mult; i++) buffAll(b, self.side, sd(b, self, 1, 6), sd(b, self, 2, 6));
+    },
+  });
+
+  // Effusive Dancer (T4): Battlecry and Deathrattle: Get a random Elemental Invocation (golden: 2).
+  registerMinion('BG37_016', getsCards(1, 'deathrattle'));
+
   registerMinion(
     [
+      'BG37_015', // Tsunami Surfer (end of turn: get a card)
+      'BG37_886', // Crafty Cookfire (mission reward: a card; the progress is not in the input)
+      'BG37_013', // Thunder Knight (when sold)
+      'BG37_883', // Wave Watcher (end of turn)
       'BG31_815', // Dune Dweller
       'BG31_816', // Fire Baller
       'BGS_115', // Sellemental

@@ -215,14 +215,23 @@ describe('out-of-pool triggers', () => {
 });
 
 describe('out-of-pool Start of Combat', () => {
-  it('Mantid Queen gets one reward per minion type (golden: two)', () => {
+  it('Mantid Queen gains +5/+5 and a random Bonus Keyword per minion type (golden: twice)', () => {
     const t = (tr: string) => minion('X', { attack: 1, health: 1, tribes: [tr as 'BEAST'] });
+    const keywords = (q: { taunt: boolean; divineShield: boolean; reborn: boolean; windfury: boolean; resilient: boolean }) =>
+      [q.taunt, q.divineShield, q.reborn, q.windfury, q.resilient].filter(Boolean).length;
     const b = p([minion('BG22_402'), t('BEAST'), t('BEAST'), t('MURLOC'), minion('X', { tribes: ['ALL'] })], {}, dummy(), 3);
     const q = board(b)[0];
     startOfCombat(b);
-    // Beast, Murloc + one type from the all-type minion = 3 rewards.
-    const rewards = (q.attack - 5) / 5 + Number(q.windfury) + Number(q.reborn) + Number(q.taunt);
-    expect(rewards).toBe(3);
+    // Beast, Murloc + one type from the all-type minion = 3 times +5/+5 and a keyword (it is already Venomous).
+    expect([q.attack, q.health]).toEqual([20, 20]);
+    expect(keywords(q)).toBe(3);
+    expect(q.venomous).toBe(true);
+    const g = p([minion('BG22_402', { golden: true }), t('BEAST'), t('MURLOC')], {}, dummy(), 3);
+    const gq = board(g)[0];
+    startOfCombat(g);
+    // 2 types, twice: +20/+20 and 4 keywords.
+    expect([gq.attack, gq.health]).toEqual([30, 30]);
+    expect(keywords(gq)).toBe(4);
   });
 
   it('Yu\'lon makes the lowest-Tier minion Golden', () => {
