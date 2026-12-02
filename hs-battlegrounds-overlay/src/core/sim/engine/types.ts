@@ -48,6 +48,8 @@ export interface Minion {
   reborn: boolean;
   stealth: boolean;
   cleave: boolean;
+  /** Takes half damage (rounded down) when attacked. */
+  resilient: boolean;
 
   /** Marked for destruction (venomous, "destroy" effects). Removed in the next death phase. */
   destroyed: boolean;
@@ -323,6 +325,12 @@ export interface CardHandler {
   onDivineShieldChanged?(b: Battle, self: Minion, hasShield: boolean): void;
   /** After a friendly minion (including this one) lost Divine Shield. */
   onFriendlyDivineShieldLost?(b: Battle, self: Minion, lost: Minion): void;
+  /** After a friendly Divine Shield (including this one's) prevented `amount` damage. */
+  onFriendlyShieldPrevented?(b: Battle, self: Minion, shielded: Minion, amount: number): void;
+  /** A friendly minion (including this one) gained a Bonus Keyword it did not have (`give*` actions). */
+  onFriendlyKeywordGained?(b: Battle, self: Minion, target: Minion): void;
+  /** "Whenever you would summon an excess minion": `excess` did not fit on the board. */
+  onExcessSummon?(b: Battle, self: Minion, excess: Minion): void;
   onFriendlyDeath?(b: Battle, self: Minion, dead: Minion): void;
   /** Bookkeeping when this minion itself dies (before Avenge/Deathrattles). */
   onSelfDeath?(b: Battle, self: Minion): void;

@@ -98,7 +98,7 @@ export function registerHeroPowers(): void {
       const m = rightMost(e.side);
       if (!m) return;
       giveDivineShield(b, m);
-      giveTaunt(m);
+      giveTaunt(b, m);
     },
   });
   // Lightning Invocation: Deal 1 damage to 5 random enemy minions.
@@ -196,9 +196,9 @@ export function registerHeroPowers(): void {
     startOfCombat: (b, e) => {
       const m = leftMost(e.side);
       if (!m) return;
-      giveWindfury(m);
+      giveWindfury(b, m);
       giveDivineShield(b, m);
-      giveTaunt(m);
+      giveTaunt(b, m);
     },
   });
   // Embrace Your Rage: Start of Combat: Summon (and get) a minion of your Tier.

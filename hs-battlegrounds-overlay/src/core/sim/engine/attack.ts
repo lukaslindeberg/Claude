@@ -6,7 +6,8 @@
  *   1. pick a target (random Taunt, else random non-Stealth, else anything);
  *   2. "whenever this attacks" (Rally) + "whenever a friendly minion attacks" triggers;
  *   3. death phase - if the attacker or target died, the attack fizzles;
- *   4. simultaneous combat damage (+ Cleave on the target's neighbours, Venomous);
+ *   4. simultaneous combat damage (+ Cleave on the target's neighbours, Venomous; a Resilient
+ *      target takes half damage);
  *   5. kill / overkill triggers, "after attack" triggers;
  *   6. death phase.
  */
@@ -18,6 +19,15 @@ import type { AttackInfo, Battle, Minion, SideState } from './types';
 
 /** `Minion.counters` key: "Immune while attacking" (takes no combat damage from the minion it attacks). */
 export const IMMUNE_WHILE_ATTACKING = 'immuneWhileAttacking';
+
+/**
+ * Resilient (Bonus Keyword, patch 37.2): "Takes half damage when attacked." Only the damage of the
+ * attacker to the minion it attacks is halved (not Cleave neighbours, not the attacker itself).
+ * Rounded down - the card text does not say; this is an assumption.
+ */
+export function resilientDamage(amount: number): number {
+  return Math.floor(amount / 2);
+}
 
 /** Short label used by the debug log: side:name#entityId. */
 export function label(m: Minion): string {
@@ -114,7 +124,7 @@ export function doAttack(b: Battle, attacker: Minion, opts: AttackOptions): void
   const tVenom = target.venomous || target.poisonous;
   const cleaved = attacker.cleave ? neighbours(target) : null;
 
-  const hit = dealDamage(b, attacker, target, aAtk, aVenom);
+  const hit = dealDamage(b, attacker, target, target.resilient ? resilientDamage(aAtk) : aAtk, aVenom);
   let attackerDealt = hit.dealt > 0;
   const cleaveKills: { victim: Minion; excess: number }[] = [];
   if (cleaved) {

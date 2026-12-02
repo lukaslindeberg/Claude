@@ -46,14 +46,15 @@ const solo = (s: SimSide) => battle(s, side([vanilla(1, 1)]));
 
 describe('Battlecries triggered in combat', () => {
   it('Timewarped Greenskeeper triggers the right-most Battlecry and Deathrattle (golden: twice)', () => {
-    // Hackerfin: Battlecry: Give your other minions +3/+2. Buzzing Vermin: Deathrattle: Summon a 2/2 Beetle.
+    // Hackerfin: Battlecry: Give your other minions +3/+2. Repeat for each different Bonus Keyword in your
+    // warband (here: Buzzing Vermin's Taunt -> twice). Buzzing Vermin: Deathrattle: Summon a 2/2 Beetle.
     const b = p([minion('BG34_Giant_041'), vanilla(1, 1), minion('BG31_148'), minion('BG31_803')]);
     rally(b, 0);
-    expect(stats(board(b)[1])).toEqual([4, 3]);
+    expect(stats(board(b)[1])).toEqual([7, 5]);
     expect(board(b).map((m) => m.cardId)).toContain('BG28_603t');
     const g = p([minion('BG34_Giant_041', { golden: true }), vanilla(1, 1), minion('BG31_148'), minion('BG31_803')]);
     rally(g, 0);
-    expect(stats(board(g)[1])).toEqual([7, 5]);
+    expect(stats(board(g)[1])).toEqual([13, 9]);
     expect(board(g).filter((m) => m.cardId === 'BG28_603t')).toHaveLength(2);
   });
 
@@ -71,7 +72,8 @@ describe('Battlecries triggered in combat', () => {
   it('Rylak Metalhead triggers an adjacent Battlecry; Rylak Portrait triggers it at Start of Combat', () => {
     const b = p([vanilla(1, 1), minion('BG31_148'), minion('BG26_801')], { trinkets: [{ cardId: 'BG35_MagicItem_834' }] });
     startOfCombat(b);
-    expect(stats(board(b)[0])).toEqual([4, 3]);
+    // Hackerfin's +3/+2 repeats once for the Rylak's Taunt (a Bonus Keyword in the warband).
+    expect(stats(board(b)[0])).toEqual([7, 5]);
     expect(flagged(solo(side([minion('BG26_801')], { trinkets: [{ cardId: 'BG35_MagicItem_834' }] })))).toEqual([]);
   });
 
@@ -267,8 +269,9 @@ describe('unsupported detection: false alarms and real gaps', () => {
   it('checks second hero powers and the Duos teammate\'s effects too', () => {
     const extra = side([vanilla(1, 1)], { extraHeroPowers: [{ cardId: 'BG22_HERO_000p_Alt', used: true }] });
     expect(flagged(solo(extra))).toEqual(['BG22_HERO_000p_Alt']);
-    const mate = side([vanilla(1, 1)], { trinkets: [{ cardId: 'BG36_MagicItem_841' }] });
-    expect(flagged(solo(side([vanilla(1, 1)], { teammate: mate })))).toEqual(['BG36_MagicItem_841']);
+    // Thornspike Pauldron (greater): its +X is unknown, so it stays reported.
+    const mate = side([vanilla(1, 1)], { trinkets: [{ cardId: 'BG35_MagicItem_431t' }] });
+    expect(flagged(solo(side([vanilla(1, 1)], { teammate: mate })))).toEqual(['BG35_MagicItem_431t']);
   });
 
   it('still flags unhandled minions whose trigger is about stats or kills', () => {

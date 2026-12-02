@@ -10,6 +10,9 @@ import {
   emitDamageDealt,
   emitDivineShieldLost,
   emitFriendlyDamaged,
+  emitKeywordGained,
+  emitShieldPrevented,
+  emitExcessSummon,
   emitSpellCast,
   emitStatsGained,
   emitSummon,
@@ -49,6 +52,7 @@ export function giveDivineShield(b: Battle, m: Minion): void {
   if (m.divineShield || m.removed) return;
   m.divineShield = true;
   m.handler?.onDivineShieldChanged?.(b, m, true);
+  emitKeywordGained(b, m);
 }
 
 export function loseDivineShield(b: Battle, m: Minion): void {
@@ -58,20 +62,75 @@ export function loseDivineShield(b: Battle, m: Minion): void {
   emitDivineShieldLost(b, m);
 }
 
-export function giveTaunt(m: Minion): void {
+/**
+ * The keyword grants below fire "whenever a friendly minion gains a Bonus Keyword" (Driftaway Djinni,
+ * Desert Duelist, Voidtouched Geopriestess) when the minion did not have the keyword yet.
+ */
+export function giveTaunt(b: Battle, m: Minion): void {
+  if (m.taunt || m.removed) return;
   m.taunt = true;
+  emitKeywordGained(b, m);
 }
 
-export function giveReborn(m: Minion): void {
+export function giveReborn(b: Battle, m: Minion): void {
+  if (m.reborn || m.removed) return;
   m.reborn = true;
+  emitKeywordGained(b, m);
 }
 
-export function giveVenomous(m: Minion): void {
+export function giveVenomous(b: Battle, m: Minion): void {
+  if (m.venomous || m.removed) return;
   m.venomous = true;
+  emitKeywordGained(b, m);
 }
 
-export function giveWindfury(m: Minion): void {
-  if (!m.megaWindfury) m.windfury = true;
+export function giveWindfury(b: Battle, m: Minion): void {
+  if (m.windfury || m.megaWindfury || m.removed) return;
+  m.windfury = true;
+  emitKeywordGained(b, m);
+}
+
+export function giveResilient(b: Battle, m: Minion): void {
+  if (m.resilient || m.removed) return;
+  m.resilient = true;
+  emitKeywordGained(b, m);
+}
+
+/** The Bonus Keywords (Taunt, Divine Shield, Reborn, Venomous, Windfury, Resilient). */
+export const BONUS_KEYWORDS: readonly { name: string; has: (m: Minion) => boolean; give: (b: Battle, m: Minion) => void }[] = [
+  { name: 'taunt', has: (m) => m.taunt, give: giveTaunt },
+  { name: 'divineShield', has: (m) => m.divineShield, give: giveDivineShield },
+  { name: 'reborn', has: (m) => m.reborn, give: giveReborn },
+  { name: 'venomous', has: (m) => m.venomous, give: giveVenomous },
+  { name: 'windfury', has: (m) => m.windfury || m.megaWindfury, give: giveWindfury },
+  { name: 'resilient', has: (m) => m.resilient, give: giveResilient },
+];
+
+/** Give `m` a random Bonus Keyword it does not have yet (nothing when it has them all). */
+export function giveRandomBonusKeyword(b: Battle, m: Minion): void {
+  const k = b.rng.pick(BONUS_KEYWORDS.filter((x) => !x.has(m)));
+  k?.give(b, m);
+}
+
+/** Number of different Bonus Keywords among a side's living minions ("in your warband"). */
+export function bonusKeywordCount(side: SideState): number {
+  let n = 0;
+  for (const k of BONUS_KEYWORDS) if (aliveMinions(side).some(k.has)) n++;
+  return n;
+}
+
+/** "Remove all Bonus Keywords" (Sin'dorei Straight Shot): not a "lose Divine Shield" trigger. */
+export function removeBonusKeywords(b: Battle, m: Minion): void {
+  m.taunt = false;
+  m.reborn = false;
+  m.venomous = false;
+  m.windfury = false;
+  m.megaWindfury = false;
+  m.resilient = false;
+  if (m.divineShield) {
+    m.divineShield = false;
+    m.handler?.onDivineShieldChanged?.(b, m, false);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -109,9 +168,10 @@ export function dealDamage(
     const extra = target.counters?.[SHIELD_HITS];
     if (extra && extra > 0) {
       target.counters![SHIELD_HITS] = extra - 1;
-      return NO_DAMAGE;
+    } else {
+      loseDivineShield(b, target);
     }
-    loseDivineShield(b, target);
+    emitShieldPrevented(b, target, amount);
     return NO_DAMAGE;
   }
   const wasAlive = isAlive(target);
@@ -145,7 +205,12 @@ export function boardFull(side: SideState): boolean {
  * Applies "for the rest of combat" summon buffs and fires summon triggers.
  */
 export function summon(b: Battle, side: SideState, m: Minion, anchor: SummonAnchor = endAnchor(side)): boolean {
-  if (side.board.length >= MAX_BOARD) return false;
+  if (side.board.length >= MAX_BOARD) {
+    // "Whenever you would summon an excess minion" (Catacomb Crasher, Saronite Colossus, ...).
+    m.side = side;
+    emitExcessSummon(b, side, m);
+    return false;
+  }
   m.side = side;
   m.removed = false;
   const idx = anchorIndex(anchor);
@@ -298,6 +363,20 @@ const SPELLS: Record<string, (b: Battle, side: SideState, target: Minion | null)
   },
   // Chef's Choice: adds a card to hand (no combat stats).
   BG28_518: () => {},
+  // Goldrinn's Blessing: Your Beasts have +1/+1 this game (wherever they are). Beasts summoned later
+  // this combat get it through a summon buff.
+  BG37_320: (b, side) => {
+    const a = 1 + side.spellAttackBonus;
+    const h = 1 + side.spellHealthBonus;
+    for (const m of aliveMinions(side)) if (hasTribe(m, 'BEAST')) buff(b, m, a, h);
+    side.summonBuffs.push({ tribe: 'BEAST', attack: a, health: h });
+  },
+  // Sanctify: Give your minions with Divine Shield +4/+X (X = the extra Health of your Tavern spells).
+  BG33_817: (b, side) => {
+    const a = 4 + side.spellAttackBonus;
+    const h = side.spellHealthBonus;
+    for (const m of aliveMinions(side)) if (m.divineShield) buff(b, m, a, h);
+  },
   // Misplaced Tea Set: Give a friendly minion of each type +3/+3.
   BG28_888: (b, side) => {
     const a = 3 + side.spellAttackBonus;

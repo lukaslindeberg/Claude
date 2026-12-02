@@ -51,16 +51,16 @@ describe('deathrattles', () => {
     expect(g.sides[0].board.map((m) => [m.attack, m.health])).toEqual([[2, 2]]);
   });
 
-  it('Goldrinn buffs current and later-summoned Beasts', () => {
+  it('Goldrinn buffs current and later-summoned Beasts (+5/+5 this game)', () => {
     const b = kill(battle(side([minion('BGS_018'), minion('BG31_803'), vanilla(1, 1)]), dummy()), 0);
     const [vermin, other] = b.sides[0].board;
-    expect([vermin.attack, vermin.health]).toEqual([8, 8]);
+    expect([vermin.attack, vermin.health]).toEqual([6, 6]); // 1/1 Buzzing Vermin + 5/5
     expect([other.attack, other.health]).toEqual([1, 1]);
     vermin.health = 0;
     resolveDeaths(b);
     const beetle = b.sides[0].board[0];
     expect(beetle.name).toBe('Beetle');
-    expect([beetle.attack, beetle.health]).toEqual([9, 9]);
+    expect([beetle.attack, beetle.health]).toEqual([7, 7]); // 2/2 Beetle + 5/5
   });
 
   it('Leeroy destroys the minion that killed it', () => {
@@ -86,13 +86,14 @@ describe('deathrattles', () => {
     }
   });
 
-  it('Underrot Spawn summons a Tentacle and gives your minions +1 Attack', () => {
+  it('Underrot Spawn summons a 1/1 Tentacle and gives your minions +1 Attack', () => {
     const b = kill(battle(side([vanilla(1, 1), minion('BG36_116')]), dummy()), 1);
-    expect(b.sides[0].board.map((m) => [m.name, m.attack])).toEqual([
-      ['TEST_VANILLA', 2],
-      ['Aberrant Tentacle', 1],
+    // The Tentacle (1/1, no Taunt since patch 37.2) is summoned first, then gets the +1 Attack too.
+    expect(b.sides[0].board.map((m) => [m.name, m.attack, m.health])).toEqual([
+      ['TEST_VANILLA', 2, 1],
+      ['Aberrant Tentacle', 2, 1],
     ]);
-    expect(b.sides[0].board[1].taunt).toBe(true);
+    expect(b.sides[0].board[1].taunt).toBe(false);
   });
 
   it('Sewer Lord chains into Sewer Rats and Turtles', () => {

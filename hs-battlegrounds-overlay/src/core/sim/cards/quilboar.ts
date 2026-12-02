@@ -3,6 +3,8 @@ import { registerMinion } from './registry';
 import {
   aliveMinions,
   attackImmediately,
+  hasTribe,
+  isRallyMinion,
   minionFromCard,
   playBloodGem,
   randomFriendly,
@@ -58,11 +60,44 @@ export function registerQuilboar(): void {
     },
   });
 
-  // Sanguine Champion (T6): Battlecry and Deathrattle: Your Blood Gems give an extra +2/+1 this game.
+  // Sanguine Champion (T6): Battlecry and Deathrattle: Your Blood Gems give an extra +1/+1 this game
+  // (golden +2/+2).
   registerMinion('BG23_017', {
     deathrattle: (b, self, ctx) => {
-      self.side.bloodGemAttack += sd(b, self, 1, 2 * ctx.mult);
+      self.side.bloodGemAttack += sd(b, self, 1, ctx.mult);
       self.side.bloodGemHealth += sd(b, self, 2, ctx.mult);
+    },
+  });
+
+  // Prickly Piper (T3): Deathrattle: Your Blood Gems give an extra +1 Attack this game (golden +2).
+  registerMinion('BG26_160', {
+    deathrattle: (_b, self, ctx) => void (self.side.bloodGemAttack += ctx.mult),
+  });
+
+  // Three Lil' Quilboar (T5): Deathrattle: This plays 3 Blood Gems on all your Quilboar (golden 6).
+  registerMinion('BG26_867', {
+    deathrattle: (b, self, ctx) => {
+      const n = 3 * ctx.mult;
+      for (const m of aliveMinions(self.side)) if (hasTribe(m, 'QUILBOAR')) playBloodGem(b, m, n);
+    },
+  });
+
+  // Voidtouched Geopriestess (T5): Whenever a friendly minion gains a Bonus Keyword, this plays 2 Blood
+  // Gems on all your minions (golden 4).
+  registerMinion('BG37_034', {
+    onFriendlyKeywordGained: (b, self) => {
+      const n = sd(b, self, 1, 2 * self.mult);
+      for (const m of aliveMinions(self.side)) playBloodGem(b, m, n);
+    },
+  });
+
+  // Bloodsnout Warlord (T6): Whenever a friendly Rally minion attacks, this plays 3 Blood Gems on all
+  // your minions (golden 6).
+  registerMinion('BG33_884', {
+    onFriendlyAttack: (b, self, attacker) => {
+      if (!isRallyMinion(b, attacker)) return;
+      const n = sd(b, self, 1, 3 * self.mult);
+      for (const m of aliveMinions(self.side)) playBloodGem(b, m, n);
     },
   });
 
@@ -87,9 +122,17 @@ export function registerQuilboar(): void {
   registerMinion('BG36_331', getsCards(1, 'rally')); // Bramble Tunneler: Rally: Get a Choose One card
   registerMinion('BG34_682', getsCards(1, 'deathrattle')); // Razorfen Flapper: Deathrattle: Get a Blood Gem Barrage
   registerMinion('BGDUO_111', getsCards(1, 'deathrattle')); // Generous Geomancer: Deathrattle: Get a Blood Gem
+  registerMinion('BG35_432', getsCards(1, 'deathrattle')); // Bristleback Bully: Deathrattle: Get a Blood Gem
 
   registerMinion(
     [
+      'BG26_159', // Moon-Bacon Jazzer (battlecry, see battlecries.ts)
+      'BG37_037', // Tenacious Thorn-witch (mission: spells cast on it)
+      'BG37_038', // Brutal Bristlethorn (after you spend Gold)
+      'BG35_433', // Redtusk Thornraiser (end of turn)
+      'BG37_035', // Dauntless Adventurer (battlecry, see battlecries.ts)
+      'BG33_888', // Hog Watcher (battlecry: get a Blood Gem)
+      'BG35_431', // Earthsong Shaman (Windfury; end of turn)
       'BG20_100', // Razorfen Geomancer
       'BG31_320', // Crater Miner
       'BG30_123', // Fearless Foodie

@@ -152,6 +152,27 @@ export function emitBoardEmpty(b: Battle, side: SideState): void {
   for (const e of side.effects.slice()) e.handler.onBoardEmpty?.(b, e);
 }
 
+/** "Whenever a friendly minion gains a Bonus Keyword": `target` just gained one. */
+export function emitKeywordGained(b: Battle, target: Minion): void {
+  for (const m of listeners(target.side)) {
+    if (m.handler?.onFriendlyKeywordGained && isAlive(m)) m.handler.onFriendlyKeywordGained(b, m, target);
+  }
+}
+
+/** "After a friendly Divine Shield prevents damage": `amount` was absorbed by `target`'s shield. */
+export function emitShieldPrevented(b: Battle, target: Minion, amount: number): void {
+  for (const m of listeners(target.side)) {
+    if (m.handler?.onFriendlyShieldPrevented && (m === target || isAlive(m))) m.handler.onFriendlyShieldPrevented(b, m, target, amount);
+  }
+}
+
+/** "Whenever you would summon an excess minion": `m` did not fit on `side`'s board. */
+export function emitExcessSummon(b: Battle, side: SideState, m: Minion): void {
+  for (const l of listeners(side)) {
+    if (l.handler?.onExcessSummon && isAlive(l)) l.handler.onExcessSummon(b, l, m);
+  }
+}
+
 /** Run `fn` with a nesting guard; returns false (and skips) beyond LIMITS.maxDepth. */
 export function guarded(b: Battle, fn: () => void): boolean {
   if (b.depth >= LIMITS.maxDepth) return false;

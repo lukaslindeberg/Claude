@@ -57,8 +57,13 @@ function makeDeity(b: Battle, s: Omit<SimSide, 'teammate'>): DeityState | null {
     golden,
     attack: tag(s, TAG.OLD_GOD_ATK) ?? card.attack ?? 1,
     health: tag(s, TAG.OLD_GOD_HP) ?? card.health ?? 1,
-    // The lobby's real value comes from the player's Secret Deity entity (tracker), else card data.
-    threshold: tag(s, TAG.DEITY_THRESHOLD) || (b.db.get('BG_OldGod')?.tags?.[TAG.SD1] ?? 4),
+    // The lobby's real value comes from the player's Secret Deity entity (tracker), else card data:
+    // since patch 37.2 each Deity has its own "Deity (X)" (script data 1: C'Thun 4, N'Zoth 3,
+    // Y'Shaarj 4); older data kept it on the Secret Deity (BG_OldGod) script data 1.
+    threshold:
+      tag(s, TAG.DEITY_THRESHOLD) ||
+      b.db.get(card.normalId ?? card.id)?.tags?.[TAG.SD1] ||
+      (b.db.get('BG_OldGod')?.tags?.[TAG.SD1] ?? 4),
     progress: 0,
     awakened: false,
     minion: null,

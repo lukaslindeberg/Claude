@@ -317,6 +317,8 @@ export function convertHsData(baconXml: string, raceTagMapXml: string, opts: Con
     }
     if ((e.ints.get('WINDFURY') ?? 0) >= 3) card.mechanics.push('MEGA_WINDFURY');
     if ((e.ints.get('BACON_SPELLCRAFT_ID') ?? 0) > 0) card.mechanics.push('SPELLCRAFT');
+    // Resilient (patch 37.2 Bonus Keyword: "Takes half damage when attacked").
+    if ((e.ints.get('KEYWORD_RESILIENT') ?? 0) > 0) card.mechanics.push('RESILIENT');
     card.mechanics.sort();
 
     const tags: Record<string, number> = {};

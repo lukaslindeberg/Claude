@@ -20,6 +20,7 @@ import {
   triggerDeathrattlesArtificially,
   tribeFilter,
 } from './helpers';
+import { getsCards } from './aberration';
 import type { CardHandler } from '../engine/types';
 
 const isBeast = tribeFilter('BEAST');
@@ -148,20 +149,22 @@ export function registerBeasts(): void {
     },
   });
 
-  // Goldrinn, the Great Wolf (T5): Deathrattle: Your Beasts have +7/+7 until next turn.
+  // Goldrinn, the Great Wolf (T6): Deathrattle: Your Beasts have +5/+5 this game, wherever they are
+  // (golden +10/+10). In combat: current Beasts and Beasts summoned later.
   registerMinion('BGS_018', {
     deathrattle: (b, self, ctx) => {
-      const a = sd(b, self, 1, 7 * ctx.mult);
-      const h = sd(b, self, 2, 7 * ctx.mult);
+      const a = sd(b, self, 1, 5 * ctx.mult);
+      const h = sd(b, self, 2, 5 * ctx.mult);
       buffAll(b, self.side, a, h, isBeast);
       self.side.summonBuffs.push({ tribe: 'BEAST', attack: a, health: h });
     },
   });
 
-  // Lurking Leviathan (T5): Whenever you summon a Beast, give it +3 Attack (and improve - not simulated).
+  // Lurking Leviathan (T5): Whenever you summon a Beast, give it +2 Attack (golden +4; and improve - not
+  // simulated).
   registerMinion('BG35_602', {
     onFriendlySummon: (b, self, summoned) => {
-      if (hasTribe(summoned, 'BEAST')) buff(b, summoned, sd(b, self, 2, 3 * self.mult), 0);
+      if (hasTribe(summoned, 'BEAST')) buff(b, summoned, sd(b, self, 2, 2 * self.mult), 0);
     },
   });
 
@@ -227,6 +230,60 @@ export function registerBeasts(): void {
     },
   });
 
+  // Manasaber (T1): Deathrattle: Summon two 0/1 Cublings with Taunt (golden: four).
+  registerMinion('BG26_800', {
+    deathrattle: (b, self, ctx) => {
+      summonForDeath(b, self, ctx, 'BG26_800t', 2 * ctx.mult);
+    },
+  });
+
+  // Monstrous Macaw (T3): Rally: Trigger your left-most Deathrattle, except this minion's (golden: twice).
+  registerMinion('BGS_078', {
+    rally: (b, self) => {
+      const dr = leftMost(self.side, (m) => m !== self && hasDeathrattle(m));
+      if (dr) triggerDeathrattlesArtificially(b, dr, self.mult);
+    },
+  });
+
+  // U'cha the Mighty (T4): Deathrattle: Summon a 2/2 Monkey (golden 4/4), improved by each Tavern
+  // spell cast this game: the current Monkey stats are script data 1/2 (spells cast during this
+  // combat do not improve it here).
+  registerMinion('BG37_330', {
+    deathrattle: (b, self, ctx) => {
+      summonForDeath(b, self, ctx, 'BG37_330t', 1, {
+        golden: ctx.golden,
+        attack: sd(b, self, 1, 2 * ctx.mult),
+        health: sd(b, self, 2, 2 * ctx.mult),
+      });
+    },
+  });
+
+  // Elder Moonbeast (T6): Whenever you cast a spell on this, give your Beasts +2/+2 this game,
+  // wherever they are (golden +4/+4).
+  registerMinion('BG37_328', {
+    onSpellCast: (b, self, _spell, target) => {
+      if (target !== self) return;
+      const a = sd(b, self, 1, 2 * self.mult);
+      const h = sd(b, self, 2, 2 * self.mult);
+      buffAll(b, self.side, a, h, isBeast);
+      self.side.summonBuffs.push({ tribe: 'BEAST', attack: a, health: h });
+    },
+  });
+
+  // Ribbiting Magician (T5): Avenge (4): Your Tavern spells give an extra +1/+X this game (golden
+  // +2/+X; script data 2/3).
+  registerMinion('BG37_323', {
+    avenge: 4,
+    onAvenge: (b, self) => {
+      self.side.spellAttackBonus += sd(b, self, 2, self.mult);
+      self.side.spellHealthBonus += sd(b, self, 3, 2 * self.mult);
+    },
+  });
+
+  // Cards gained in combat (only the hand count matters; golden: 2):
+  registerMinion('BG37_326', getsCards(2, 'deathrattle')); // Flying Monkey: DR: Get 2 Tavern Dish Bananas
+  registerMinion('BG37_327', getsCards(1, 'rally')); // Great Direwolf: Rally: Get a Goldrinn's Blessing
+
   // Shop-only beasts (no combat effect beyond keywords/stats).
   registerMinion(
     [
@@ -235,6 +292,12 @@ export function registerBeasts(): void {
       'BG36_204', // Headhunter Gryphon (Rally: get a card)
       'BG36_206', // Snarky Shark
       'BGDUO31_203', // Shifty Snake (deathrattle: teammate gets a card)
+      'BG37_322', // Great Wolf Cub (battlecry: get a card)
+      'BG37_325', // Young Mukla (battlecry: get cards)
+      'BG37_321', // Cunning Chameleon (its copied Deathrattle enchantment is reported, see simulate.ts)
+      'BG37_324', // Loti, Devilsaur Form (mission reward: a card; the progress is not in the input)
+      'BG26_800t', // Cubling (Taunt)
+      'BG37_330t', // Monkey
     ],
     { noCombatEffect: true },
   );

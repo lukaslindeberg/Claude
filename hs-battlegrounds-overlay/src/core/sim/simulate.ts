@@ -71,10 +71,24 @@ function effectUnsupported(db: CardDb, side: SimSide, cardId: string, used?: boo
   return effectNeedsHandler(db.get(cardId));
 }
 
+/**
+ * Enchantments that copy an unknown Deathrattle onto a minion (the copied minion is not in the input):
+ * enchantment id -> card reported as unsupported.
+ */
+const UNSUPPORTED_ENCHANTMENTS: Record<string, string> = {
+  BG37_321e: 'BG37_321', // Cunning Chameleon: "Copy its Deathrattle until next turn"
+  BG37_Giant_825e: 'BG37_Giant_825', // Timewarped Graverobber: "Deathrattle: Summon that minion"
+  BG37_Giant_825_Ge: 'BG37_Giant_825',
+};
+
 function collectSide(side: SimSide | undefined, db: CardDb, out: Set<string>): void {
   if (!side) return;
   const minions = [...(side.minions ?? []), ...(side.teammate?.minions ?? [])];
   for (const m of minions) {
+    for (const e of m.enchantments ?? []) {
+      const src = UNSUPPORTED_ENCHANTMENTS[e.cardId];
+      if (src) out.add(src);
+    }
     const h = getMinionHandler(m.cardId, db);
     if (h) continue;
     if (minionNeedsHandler(db.get(m.cardId), m)) out.add(m.cardId);

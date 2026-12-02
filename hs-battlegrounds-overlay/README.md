@@ -114,7 +114,7 @@ Power.log ──► log tailer ──► BgTracker (parser + entity store + BG r
   anomaly, duos teammates, match records). See `src/core/bg/README.md` for the log quirks it handles.
 - **`src/core/sim`** — an original Monte-Carlo combat simulator with a per-card effect registry. See
   `src/core/sim/README.md` for coverage and how to add cards.
-- **`src/core/cards`** — card data for the current patch, generated from HearthSim's
+- **`src/core/cards`** — card data for the current patch (bundled: 37.2.0, build 258741), generated from HearthSim's
   [hsdata](https://github.com/HearthSim/hsdata) (`CardDefs.Bacon.xml`), refreshed at runtime when a new
   Hearthstone build ships. Regenerate the bundled copy with `npm run cards`.
 - **`src/main`** — Electron main process: Hearthstone discovery, `log.config`, log tailing, game-window
@@ -168,11 +168,13 @@ npm run typecheck
   Hearthstone window is captured, nothing is saved or sent). Elsewhere, or if that fails, tick them on the
   hero-pick tribe picker, or wait until they are inferred from the minions offered in the shop (turn 1–2).
 - Lobby-adjusted placements add up one-tribe-at-a-time community statistics, so they are estimates.
-- The simulator implements the in-combat effects of 111 of the 302 current-pool minions; the other 189
-  were checked one by one and have no effect inside combat (their stats and keywords are simulated).
-  Trinkets, hero powers, quest rewards and anomalies are modelled except Lock and Load / Deadeye after
-  use, Assembler Portrait and two greater trinkets; older cards missing from the card data aren't. Results
-  involving them are marked *unreliable* and list the cards (3 of 275 recent live fights). Start-of-combat
-  ordering between the two sides is a best estimate.
+- The simulator implements the in-combat effects of 114 of the 278 current-pool minions (patch 37.2.0);
+  the other 164 were checked one by one and have no effect inside combat (their stats and keywords are
+  simulated). Trinkets, hero powers, quest rewards and anomalies are modelled except Lock and Load /
+  Deadeye after use and two greater trinkets; Cunning Chameleon's and Timewarped Graverobber's copied
+  Deathrattles and older cards missing from the card data aren't. Results involving them are marked
+  *unreliable* and list the cards (3 of 275 live fights with the 37.0.2 data). Start-of-combat ordering
+  between the two sides is a best estimate, and Resilient ("takes half damage when attacked") is
+  assumed to round down.
 
 Tavern Lens is a fan project, not affiliated with or endorsed by Blizzard Entertainment.

@@ -1,7 +1,7 @@
 /** Pirate handlers. */
 import { registerMinion } from './registry';
-import { attackImmediately, buffAll, sd, summonForDeath } from './helpers';
-import { cardsAddedToHand, getsCards } from './aberration';
+import { attackImmediately, buff, buffAll, hasTribe, randomFriendly, sd, summonForDeath } from './helpers';
+import { cardsAddedToHand, getsCards, type HandAddHandler } from './aberration';
 
 export function registerPirates(): void {
   // Blade Collector (T4): Also damages the enemies next to whomever this attacks.
@@ -33,8 +33,33 @@ export function registerPirates(): void {
     },
   });
 
+  // Peggy Sturdybone (T3): Whenever a card is added to your hand, give another friendly Pirate +2/+2
+  // (golden: twice). Only cards added in combat by simulated "get" effects count.
+  const peggy: HandAddHandler = {
+    onCardsAddedToHand: (b, self, count) => {
+      for (let i = 0; i < count * self.mult; i++) {
+        const t = randomFriendly(b, self.side, (m) => hasTribe(m, 'PIRATE'), self);
+        if (t) buff(b, t, sd(b, self, 1, 2), sd(b, self, 2, 2));
+      }
+    },
+  };
+  registerMinion('BG25_032', peggy);
+
+  // Wizened Captain (T6): Whenever you cast a Tavern spell, give your Pirates +3/+2 (golden: twice).
+  registerMinion('BG33_826', {
+    onSpellCast: (b, self) => {
+      for (let i = 0; i < self.mult; i++) buffAll(b, self.side, sd(b, self, 1, 3), sd(b, self, 2, 2), (m) => hasTribe(m, 'PIRATE'));
+    },
+  });
+
   registerMinion(
     [
+      'BG37_238', // Cut-rate Crewman (Taunt; costs 2)
+      'BG37_314', // Ambitious Cannoneer (mission checked at end of turn)
+      'BG37_031', // Hostile Haggler (start of turn)
+      'BG37_232', // Ruthless Pursuer (when sold)
+      'BG37_231', // Crooked Banker (Activate: Tavern costs)
+      'BG37_033', // Freedom Fighter (whenever you buy)
       'BG26_135', // Southsea Busker
       'BG36_520', // Bilgewater Breakout
       'BG36_342', // Clever Castaway
