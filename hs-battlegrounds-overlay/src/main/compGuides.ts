@@ -200,14 +200,17 @@ export class CompGuidesProvider {
     return c?.bundle;
   }
 
-  /** Our comp list, with live placements from the community stats when `withStats`. */
-  async get(withStats: boolean): Promise<CompGuidesBundle> {
-    const bundle = bundledCompGuides();
-    if (withStats) {
+  /**
+   * The comp list: Firestone's community comps (updated every patch, each with its own tips
+   * and placement) when community data is on and available; otherwise the bundled list
+   * (offline fallback, no placements).
+   */
+  async get(useCommunity: boolean): Promise<CompGuidesBundle> {
+    if (useCommunity) {
       const community = await this.getCommunity().catch(() => undefined);
-      if (community) attachMatchedStats(bundle.comps, community.comps);
+      if (community?.comps.length) return community;
     }
-    return bundle;
+    return bundledCompGuides();
   }
 
   prefetch(): void {

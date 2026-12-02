@@ -75,8 +75,9 @@ export function Comps() {
       )}
       {bundle?.comps.length ? (
         <p className="tl-muted tl-small tl-comps__credit">
-          Comp list and tiers: {bundle.source}. Average placement: Firestone comp statistics (last patch, all ranks), where a matching comp exists
-          {communityOn ? '' : ' (turn on community stats in Settings to show them)'}.
+          {bundle.source === 'Firestone community comp guides'
+            ? 'Comps, tiers and tips: Firestone community (tip authors named on each comp). Placement: Firestone comp statistics, last patch, all ranks. Updated every patch.'
+            : `Comp list: ${bundle.source} (built in${communityOn ? '; Firestone comps unavailable right now' : '; turn on community stats in Settings for the live Firestone comps'}).`}
         </p>
       ) : null}
     </div>
