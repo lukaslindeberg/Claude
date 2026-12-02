@@ -42,15 +42,12 @@ jobs:
       - run: npx vitest run
 
   build:
-    name: Package (${{ matrix.os }})
+    # Tavern Lens is Windows-only.
+    name: Package (windows-latest)
     needs: test
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     env:
-      # Unsigned builds: don't look for signing identities in the keychain.
+      # Unsigned builds: don't look for signing identities.
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v5
@@ -66,25 +63,18 @@ jobs:
       - run: npx electron-builder --publish never
       - uses: actions/upload-artifact@v5
         with:
-          name: tavern-lens-${{ matrix.os }}
+          name: tavern-lens-windows-latest
           path: |
             hs-battlegrounds-overlay/release/**
             !hs-battlegrounds-overlay/release/*-unpacked/**
-            !hs-battlegrounds-overlay/release/mac/**
-            !hs-battlegrounds-overlay/release/mac-*/**
           if-no-files-found: error
           retention-days: 14
 
   publish:
     name: Publish update channel
-    needs: [test, build]
+    needs: build
     # Builds of this repository (not forks) go to the rolling release the app updates from.
-    # Runs even when a package job failed or was cancelled (GitHub's macOS runners are
-    # sometimes unavailable): the Windows build is what the app updates from; a missing
-    # macOS build leaves the previous .dmg on the release.
-    if: >-
-      always() && needs.test.result == 'success' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,23 +96,19 @@ jobs:
           set -euo pipefail
           ls -la dist
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Tavern Lens (latest build)" \
-            --notes "Latest Tavern Lens build. Windows: Tavern-Lens-Setup-*.exe (updates itself) or the portable .exe. macOS: the .dmg for your Mac (arm64 = Apple silicon)." \
+            --notes "Latest Tavern Lens build (Windows): Tavern-Lens-Setup-*.exe (updates itself) or the portable .exe." \
             --latest=false
           shopt -s nullglob
           setup=(dist/*Setup*.exe)
           if [ ${#setup[@]} -eq 0 ] || [ ! -f dist/latest.yml ]; then
             echo "No Windows build in this run: nothing to publish."; exit 1
           fi
-          files=(dist/*.exe dist/*.dmg dist/*.blockmap)
+          files=(dist/*.exe dist/*.blockmap)
           # Installers first, then the update file that points at them.
           gh release upload "$TAG" "${files[@]}" --clobber
-          gh release upload "$TAG" dist/latest*.yml --clobber
-          keep=$(for f in "${files[@]}" dist/latest*.yml; do basename "$f"; done)
-          dmgs=(dist/*.dmg)
-          if [ ${#dmgs[@]} -eq 0 ]; then
-            # No macOS build this time: keep the previous macOS files.
-            keep="$keep"$'\n'"$(gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".dmg") or endswith(".dmg.blockmap") or . == "latest-mac.yml")')"
-          fi
+          gh release upload "$TAG" dist/latest.yml --clobber
+          # Everything else (older builds, the former macOS files) is removed.
+          keep=$(for f in "${files[@]}" dist/latest.yml; do basename "$f"; done)
           gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r name; do
             grep -qxF "$name" <<<"$keep" || gh release delete-asset "$TAG" "$name" --yes
           done

@@ -4,8 +4,8 @@ Tavern Lens is a desktop overlay for **Hearthstone Battlegrounds** (solo and duo
 Firestone and Hearthstone Deck Tracker. It reads the game's own log file — no memory reading, no
 injection — and draws a transparent, click-through layer on top of the game.
 
-> Status: 1.0. Tested end-to-end against recorded real Battlegrounds games (HearthSim test data) and in a
-> Linux container. The Windows/macOS window-tracking helpers have not yet been run on real hardware.
+> Windows only (Windows 10/11). Tested against recorded real Battlegrounds games (HearthSim test data) and
+> in real games on Windows.
 
 ## Features
 
@@ -46,7 +46,7 @@ while `npm run demo:web` is running.
 
 ## Install & run
 
-Requirements: Windows 10/11 or macOS, Hearthstone installed, Node.js 22+ (to build from source).
+Requirements: Windows 10/11, Hearthstone installed, Node.js 22+ (to build from source).
 
 ```bash
 cd hs-battlegrounds-overlay
@@ -66,13 +66,9 @@ To build an installer (`release/`):
 npm run dist:win
 ```
 
-```bash
-npm run dist:mac
-```
-
-CI (`.github/workflows/tavern-lens.yml`) also builds Windows and macOS packages, uploads them as
+CI (`.github/workflows/tavern-lens.yml`) also builds the Windows packages, uploads them as
 workflow artifacts and publishes them to the rolling
-[`tavern-lens-latest` release](https://github.com/lukaslindeberg/Claude/releases/tag/tavern-lens-latest). The packages are unsigned, so Windows SmartScreen / macOS Gatekeeper will warn on
+[`tavern-lens-latest` release](https://github.com/lukaslindeberg/Claude/releases/tag/tavern-lens-latest). The packages are unsigned, so Windows SmartScreen will warn on
 first launch.
 
 ### Updates
@@ -81,9 +77,8 @@ Every CI build gets a new version (`1.0.<build number>`). The Windows installer 
 at start-up, after every game and every four hours, downloads a newer build in the background and installs it between games: it restarts by itself
 45 s after a game ends (after the post-match summary), never during a game; Settings → *Install updates between
 games* turns that off, and then it installs when Tavern Lens quits (or right away: tray → *Restart to update*, or
-About → *Restart now*). macOS and the portable
-Windows build can't replace themselves while unsigned: About shows when a newer version is out, with a
-download button.
+About → *Restart now*). The portable
+build can't replace itself: About shows when a newer version is out, with a download button.
 
 ### First launch
 
@@ -91,10 +86,8 @@ download button.
    Settings) and enables Hearthstone's `Power` log in `log.config`. **If Hearthstone was already running,
    restart it once** so the log setting takes effect.
 2. Start a Battlegrounds game. The overlay appears over the game window while Hearthstone is focused.
-3. Hotkeys (active while Hearthstone is in front): `Ctrl/Cmd+Shift+H` toggle overlay, `Ctrl/Cmd+Shift+O`
+3. Hotkeys (active while Hearthstone is in front): `Ctrl+Shift+H` toggle overlay, `Ctrl+Shift+O`
    opponents panel (configurable).
-4. On macOS, grant Accessibility permission so the overlay can follow the Hearthstone window; without it
-   the overlay covers the main display.
 
 Hearthstone must run in windowed or borderless ("fullscreen window") mode for any overlay to be visible.
 
@@ -118,7 +111,7 @@ Power.log ──► log tailer ──► BgTracker (parser + entity store + BG r
   [hsdata](https://github.com/HearthSim/hsdata) (`CardDefs.Bacon.xml`), refreshed at runtime when a new
   Hearthstone build ships. Regenerate the bundled copy with `npm run cards`.
 - **`src/main`** — Electron main process: Hearthstone discovery, `log.config`, log tailing, game-window
-  tracking (PowerShell helper on Windows, AppleScript on macOS), tray, hotkeys, persistence, demo mode,
+  tracking (PowerShell helper), tray, hotkeys, persistence, demo mode,
   hero stats.
 - **`src/renderer`** — React overlay widgets and the companion window.
 
@@ -135,8 +128,7 @@ Power.log ──► log tailer ──► BgTracker (parser + entity store + BG r
   pace chip uses your own history only.
 - Test fixtures and the demo game: [HearthSim hsreplay-test-data](https://github.com/HearthSim/hsreplay-test-data) (CC0).
 
-All match history stays on your machine (`%APPDATA%/Tavern Lens` on Windows,
-`~/Library/Application Support/Tavern Lens` on macOS).
+All match history stays on your machine (`%APPDATA%/Tavern Lens`).
 
 ## Reporting a problem
 

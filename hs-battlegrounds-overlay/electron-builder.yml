@@ -52,16 +52,6 @@ nsis:
 portable:
   artifactName: Tavern-Lens-Portable-${version}.${ext}
 
-mac:
-  icon: resources/icons/icon.png
-  category: public.app-category.games
-  target:
-    - target: dmg
-      arch: [x64, arm64]
-
-dmg:
-  artifactName: Tavern-Lens-${version}-${arch}.${ext}
-
 linux:
   icon: resources/icons/icon.png
   category: Game
