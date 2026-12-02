@@ -124,9 +124,20 @@ export interface TribeReadResult {
 }
 
 /** One attempt: capture, crop, OCR, parse. `windowSize` is the game window in screen pixels. */
-export async function readLobbyTribes(windowSize: { width: number; height: number }, debugImagePath?: string): Promise<TribeReadResult> {
+export async function readLobbyTribes(
+  windowSize: { width: number; height: number },
+  debugImagePath?: string,
+  /** Hides the overlay for the capture (some systems capture what is on screen, overlay included); returns the restore function. */
+  hideOverlay?: () => Promise<() => void>,
+): Promise<TribeReadResult> {
   if (!tribeReaderSupported()) return { reason: 'not supported on this platform' };
-  const shot = await captureGameWindow(windowSize);
+  const restore = hideOverlay ? await hideOverlay() : undefined;
+  let shot: NativeImage | undefined;
+  try {
+    shot = await captureGameWindow(windowSize);
+  } finally {
+    restore?.();
+  }
   if (!shot) return { reason: 'Hearthstone window not capturable' };
   const { width, height } = shot.getSize();
   const dir = await fs.mkdtemp(join(tmpdir(), 'tavern-lens-'));

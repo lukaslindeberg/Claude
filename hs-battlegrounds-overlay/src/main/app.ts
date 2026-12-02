@@ -645,6 +645,22 @@ export class TavernLensApp {
    * doesn't contain: read them from the game window (Windows), every 2 s until a hero is
    * picked (the panel appears only after the game's intro).
    */
+  /**
+   * Makes the overlay fully transparent for a screen capture (the hero-pick cards sit over
+   * the game's tribe banner) and returns the function that shows it again. Opacity, not
+   * hide(): no window or focus changes, and the overlay keeps its position.
+   */
+  private async hideOverlayBriefly(): Promise<() => void> {
+    const win = this.overlay;
+    if (!win || win.isDestroyed() || !win.isVisible()) return () => undefined;
+    const prev = win.getOpacity();
+    win.setOpacity(0);
+    await new Promise((r) => setTimeout(r, 120)); // let the compositor drop it from the screen
+    return () => {
+      if (!win.isDestroyed()) win.setOpacity(prev || 1);
+    };
+  }
+
   private autoInstallTimer?: NodeJS.Timeout;
 
   /**
@@ -700,6 +716,7 @@ export class TavernLensApp {
       const res = await readLobbyTribes(
         { width: Math.round(gw.bounds.width * scale), height: Math.round(gw.bounds.height * scale) },
         join(this.appLogsDir, 'tribe-capture.png'),
+        () => this.hideOverlayBriefly(),
       );
       if (res.tribes?.length) {
         const changed = this.live.setLobbyTribes(res.tribes);
