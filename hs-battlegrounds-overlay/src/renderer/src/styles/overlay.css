@@ -1599,6 +1599,12 @@ body.tl-body--demo.tl-body--overlay {
   opacity: 0.55;
   filter: saturate(0.8);
 }
+.tl-demo-bg__slot {
+  position: absolute;
+  opacity: 0.55;
+  filter: saturate(0.8);
+  translate: -50% -50%;
+}
 .tl-demo-bg__spell {
   align-self: center;
   width: 82px;
@@ -1800,4 +1806,218 @@ body.tl-body--demo.tl-body--overlay {
 }
 .tl-ocomp__addons {
   margin-top: 2px;
+}
+.tl-ocomp__top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tl-ocomp.is-pinned {
+  border-color: rgba(244, 205, 108, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(244, 205, 108, 0.18);
+}
+.tl-pinbtn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  background: rgba(255, 220, 160, 0.06);
+  color: var(--tl-muted);
+  cursor: pointer;
+}
+.tl-pinbtn:hover {
+  color: var(--tl-text);
+  background: rgba(255, 220, 160, 0.14);
+}
+.tl-pinbtn.is-on {
+  color: #2a1a08;
+  background: linear-gradient(180deg, var(--tl-gold), var(--tl-gold-2));
+  border-color: var(--tl-gold-3);
+}
+
+/* ------------------------------------------------------------------ comp tracker (on the Comps plaque) */
+.tl-ctrack {
+  max-width: 290px;
+  margin-top: 4px;
+  padding: 2px 6px 3px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--tl-text-2);
+}
+.tl-ctrack.is-pinned {
+  border-color: rgba(244, 205, 108, 0.45);
+}
+.tl-ctrack__line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  min-height: 22px;
+}
+.tl-ctrack__pin {
+  color: var(--tl-gold);
+}
+.tl-ctrack__label {
+  color: var(--tl-muted);
+}
+.tl-ctrack__name {
+  font-family: var(--tl-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  color: #fff;
+}
+.tl-ctrack__count {
+  color: var(--tl-gold);
+  font-weight: 700;
+}
+.tl-ctrack__unpin {
+  margin-left: auto;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 220, 160, 0.08);
+  color: var(--tl-text-2);
+  font-size: 13px;
+  line-height: 15px;
+  cursor: pointer;
+}
+.tl-ctrack__unpin:hover {
+  background: rgba(255, 220, 160, 0.18);
+  color: var(--tl-text);
+}
+.tl-ctrack__missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+}
+.tl-ctrack__done {
+  color: var(--tl-win);
+  font-weight: 700;
+}
+.tl-ctrack__commit,
+.tl-ctrack__shop {
+  margin: 1px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-ctrack__commit b {
+  color: var(--tl-gold);
+}
+.tl-ctrack__shop b {
+  color: var(--tl-gold);
+}
+.tl-ctrack__shopmark {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 1px 1px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: var(--tl-gold);
+  box-shadow: 0 0 4px rgba(244, 205, 108, 0.7);
+}
+.tl-ctrack__alt {
+  margin-top: 1px;
+  color: var(--tl-muted);
+}
+
+/* ------------------------------------------------------------------ shop highlights (over Bob's minions) */
+.tl-shopmarks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.tl-shopmark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(var(--tl-scale));
+  color: #3a2406;
+  background: radial-gradient(circle at 50% 35%, #fff2c2, var(--tl-gold) 55%, var(--tl-gold-2));
+  border: 1.5px solid #6b4612;
+  box-shadow: 0 0 0 2px rgba(244, 205, 108, 0.35), 0 0 12px 3px rgba(244, 205, 108, 0.55), 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.tl-shopmark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top: 5px solid #6b4612;
+}
+.tl-shopmark.is-addon {
+  width: 18px;
+  height: 18px;
+  color: var(--tl-gold);
+  background: rgba(40, 26, 10, 0.85);
+  border-color: rgba(244, 205, 108, 0.75);
+  box-shadow: 0 0 8px 1px rgba(244, 205, 108, 0.3), 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.tl-shopmark.is-addon::after {
+  border-top-color: rgba(244, 205, 108, 0.75);
+}
+
+/* ------------------------------------------------------------------ comps at hero pick */
+.tl-hpcomps {
+  width: 220px;
+  padding: 4px 8px 6px 6px;
+}
+.tl-hpcomps__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.tl-hpcomp {
+  padding: 4px 6px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+.tl-hpcomp + .tl-hpcomp {
+  margin-top: 4px;
+}
+.tl-hpcomp__title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tl-hpcomp__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tl-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  color: #fff;
+}
+.tl-hpcomp__avg {
+  font-family: var(--tl-display);
+  font-weight: 700;
+  font-size: 11.5px;
+  color: var(--tl-text-2);
+}
+.tl-hpcomp__units {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
 }

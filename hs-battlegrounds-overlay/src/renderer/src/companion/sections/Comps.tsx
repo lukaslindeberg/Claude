@@ -4,6 +4,7 @@ import type { CompGuide, CompGuidesBundle, Tribe } from '@shared/types';
 import { useApp } from '../../store/appStore';
 import { HeroTierBadge, TribeEmblem } from '../../components/Bits';
 import { MinionToken } from '../../components/MinionToken';
+import { PinIcon } from '../../components/Icons';
 import { num, pct } from '../../lib/format';
 import { tribeLabel } from '../../lib/tribes';
 import { useLobbyTribes } from '../../lib/synergy';
@@ -23,6 +24,12 @@ export function Comps() {
   const [bundle, setBundle] = useState<CompGuidesBundle | undefined | null>(null);
   const [tribes, setTribes] = useState<Tribe[]>(() => live.tribes);
   const [sort, setSort] = useState<SortKey>('tier');
+  // Pin a comp as this game's target (comp tracker): only while a game is on.
+  const gameId = useApp((s) => (s.game?.active && s.game.phase !== 'gameOver' && s.game.phase !== 'idle' ? s.game.gameId : undefined));
+  const trackerOn = useApp((s) => s.settings.widgets.compTracker !== false);
+  const pinnedId = useApp((s) => (gameId ? s.compPins[gameId] : undefined));
+  const setCompPin = useApp((s) => s.setCompPin);
+  const pinFor = gameId && trackerOn ? (id: string) => setCompPin(gameId, pinnedId === id ? null : id) : undefined;
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +76,7 @@ export function Comps() {
       ) : (
         <div className="tl-comps">
           {comps.map((c) => (
-            <CompCard key={c.id} comp={c} />
+            <CompCard key={c.id} comp={c} pinned={pinnedId === c.id} onPin={pinFor ? () => pinFor(c.id) : undefined} />
           ))}
         </div>
       )}
@@ -84,7 +91,7 @@ export function Comps() {
   );
 }
 
-function CompCard({ comp }: { comp: CompGuide }) {
+function CompCard({ comp, pinned, onPin }: { comp: CompGuide; pinned?: boolean; onPin?: () => void }) {
   const db = useApp((s) => s.cardDb);
   const token = (cardId: string) => {
     const card = db.get(cardId);
@@ -93,7 +100,7 @@ function CompCard({ comp }: { comp: CompGuide }) {
   const core = comp.cards.filter((c) => c.role === 'core');
   const addons = comp.cards.filter((c) => c.role !== 'core');
   return (
-    <Card className="tl-comp">
+    <Card className={clsx('tl-comp', pinned && 'is-pinned')}>
       <div className="tl-comp__head">
         <HeroTierBadge tier={comp.tier as 'S' | 'A' | 'B' | 'C' | 'D' | undefined} />
         <div className="tl-comp__title">
@@ -111,6 +118,12 @@ function CompCard({ comp }: { comp: CompGuide }) {
             <b className={clsx('tl-comp__avg', comp.avgPlacement <= 3.5 ? 'is-good' : comp.avgPlacement >= 4.2 ? 'is-bad' : '')}>{num(comp.avgPlacement, 2)}</b>
             <span className="tl-muted tl-small">avg place{comp.top4Rate !== undefined ? ` · top 4 ${pct(comp.top4Rate * 100, 0)}` : ''}</span>
           </div>
+        ) : null}
+        {onPin ? (
+          <button type="button" className={clsx('tl-btn tl-comp__pin', pinned && 'is-on')} onClick={onPin} title={pinned ? 'Unpin: the overlay goes back to the comp it detects' : 'Pin as your target for this game: the overlay tracks it and highlights its minions in the shop'}>
+            <PinIcon size={13} />
+            {pinned ? 'Pinned' : 'Pin'}
+          </button>
         ) : null}
       </div>
       <div className="tl-comp__cards">

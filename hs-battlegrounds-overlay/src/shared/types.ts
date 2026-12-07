@@ -750,6 +750,9 @@ export type WidgetId =
   | 'lobbyInfo'
   | 'counters'
   | 'comps'
+  | 'compTracker'
+  | 'shopHighlights'
+  | 'heroPickComps'
   | 'tierPace'
   | 'postMatch'
   | 'trinketPick';
@@ -805,6 +808,12 @@ export const DEFAULT_SETTINGS: Settings = {
     lobbyInfo: true,
     counters: true,
     comps: true,
+    /** Comp tracker (target comp + pins) on the Comps plaque (needs Comps). */
+    compTracker: true,
+    /** Gold markers over tavern minions of the target comp. */
+    shopHighlights: true,
+    /** Top comps for the lobby at hero pick. */
+    heroPickComps: true,
     /** Tier-up timing chip on the lobby plaque (needs Lobby info). Off by default. */
     tierPace: false,
     postMatch: true,

@@ -564,7 +564,10 @@ export function recruitState(): BgGameState {
   s.nextOpponentPlayerId = 6;
   s.localBoard = boardOf(LOCAL_BOARD_T9);
   s.localHand = boardOf([['BG36_097', 3, 9]]);
-  s.shop = ['BG36_320', 'BG36_514', 'BG36_366', 'BGS_008', 'BG36_102', 'BG25_009', 'BG36_303'].map(shopOffer);
+  // The board is heading to Aberration Sludge (K'Thir + Corroder, 2/5 core): Bob offers two
+  // more of its core minions (Dark Puppeteer, Drakkari Enchanter) for the comp tracker and
+  // the shop highlights; Headhunter Gryphon is core of Lobster (pin it to see it marked).
+  s.shop = ['BG36_204', 'BG36_104', 'BG36_366', 'BG26_ICC_901', 'BGS_008', 'BG36_303'].map(shopOffer);
   s.battles = pastBattles(8);
   s.battle = s.battles[s.battles.length - 1];
   return s;

@@ -1781,6 +1781,27 @@ export class BgTracker {
   }
 
   /**
+   * A cheap fingerprint of Bob's offers (entity, card and slot of each), '' outside a shop
+   * turn. GameFeed publishes at once when it changes, so shop highlights follow a refresh
+   * or a buy without waiting for the throttle. Combat boards (also dummy-controlled) are
+   * left out: the GameState turn is even then, or a combat is running.
+   */
+  shopKey(): string {
+    const g = this.g;
+    if (!g?.isBg || g.ended || (g.combat && !g.combat.ended)) return '';
+    const turn = this.store.tag(this.store.gameEntityId, T.TURN);
+    if (turn <= 0 || turn % 2 === 0) return '';
+    const dummy = this.dummyController;
+    let key = '';
+    for (const e of this.store.entities.values()) {
+      if (e.tags.get(T.CONTROLLER) !== dummy || e.tags.get(T.ZONE) !== Zone.PLAY) continue;
+      const ct = e.tags.get(T.CARDTYPE);
+      if (ct === CardType.MINION || ct === CardType.BATTLEGROUND_SPELL || ct === CardType.SPELL) key += `${e.id}:${e.cardId}:${e.tags.get(T.ZONE_POSITION) ?? 0},`;
+    }
+    return key;
+  }
+
+  /**
    * The lobby's tribes from outside the log (read from the hero-pick screen). Ignored when
    * no Battlegrounds game is running or the game already ended. Returns true if it changed.
    */

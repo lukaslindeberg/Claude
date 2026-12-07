@@ -1688,6 +1688,21 @@ kbd {
   flex-direction: column;
   align-items: flex-end;
 }
+.tl-comp__pin {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.tl-comp__pin.is-on {
+  color: #2a1504;
+  background: linear-gradient(180deg, #f4cd6c, #dcaa50);
+  border-color: #8a6224;
+}
+.tl-comp.is-pinned {
+  border-color: rgba(244, 205, 108, 0.55);
+  box-shadow: 0 0 0 1px rgba(244, 205, 108, 0.25);
+}
 .tl-comp__avg {
   font-family: var(--tl-display);
   font-size: 22px;

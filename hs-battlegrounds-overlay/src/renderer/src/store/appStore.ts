@@ -44,6 +44,11 @@ export interface AppStore {
    * log does not list them until shop offers reveal them).
    */
   lobbyPicks: Record<string, Tribe[]>;
+  /**
+   * Comp the user pinned as this game's target, per gameId (a new game starts unpinned).
+   * Shared by the overlay and the companion window through localStorage.
+   */
+  compPins: Record<string, string>;
   events: BgEvent[];
   /** Overlay: simulator runs by key. */
   sims: Record<string, SimRun>;
@@ -58,9 +63,22 @@ export interface AppStore {
   setSim(run: SimRun): void;
   dismissPostMatch(gameId: string): void;
   setLobbyPicks(gameId: string, tribes: Tribe[]): void;
+  /** Pin a comp for this game (null: back to the detected one). */
+  setCompPin(gameId: string, compId: string | null): void;
 }
 
 const PICKS_KEY = 'tl-lobby-picks';
+const PINS_KEY = 'tl-comp-pins';
+
+function loadPins(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(PINS_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
 
 /** Manual lobby picks survive a reload of the window (last few games only). */
 function loadPicks(): Record<string, Tribe[]> {
@@ -93,6 +111,7 @@ export const useApp = create<AppStore>((set, get) => ({
   heroStats: [],
   trinketStats: [],
   lobbyPicks: loadPicks(),
+  compPins: loadPins(),
   events: [],
   sims: {},
   hidden: {},
@@ -127,7 +146,29 @@ export const useApp = create<AppStore>((set, get) => ({
     set({ lobbyPicks });
     savePicks(lobbyPicks);
   },
+
+  setCompPin(gameId, compId) {
+    const rest = Object.entries(get().compPins).filter(([g]) => g !== gameId);
+    // Insertion order = age: keep the newest few games.
+    const compPins = Object.fromEntries([...rest, ...(compId ? [[gameId, compId]] : [])].slice(-5));
+    set({ compPins });
+    try {
+      localStorage.setItem(PINS_KEY, JSON.stringify(compPins));
+    } catch {
+      /* ignore */
+    }
+  },
 }));
+
+/** A pin set in the other window (overlay / companion) arrives as a storage event. */
+function syncPinsAcrossWindows(): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  const on = (e: StorageEvent) => {
+    if (e.key === PINS_KEY) useApp.setState({ compPins: loadPins() });
+  };
+  window.addEventListener('storage', on);
+  return () => window.removeEventListener('storage', on);
+}
 
 /** Subscribe the store to a bridge. Returns an unsubscribe function. */
 export async function connectStore(bridge: TavernLensBridge, demo: boolean): Promise<() => void> {
@@ -164,6 +205,7 @@ export async function connectStore(bridge: TavernLensBridge, demo: boolean): Pro
     bridge.onToggleWidget((w) =>
       useApp.setState((s) => ({ togglePulse: { ...s.togglePulse, [w]: (s.togglePulse[w] ?? 0) + 1 } })),
     ),
+    syncPinsAcrossWindows(),
   ];
 
   // Hero stats may need a network fetch (community stats): never block startup on them.

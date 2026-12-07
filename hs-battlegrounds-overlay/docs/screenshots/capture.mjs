@@ -34,6 +34,13 @@ const shots = [
     await p.hover('.tl-counter.is-gem');
   }, 600],
   ['overlay-recruit-1440p', '/overlay.html?scene=recruit', { width: 2560, height: 1440 }],
+  // Comp tracker: a comp pinned from the open Comps list (its progress, when to commit and its
+  // minion marked in the shop instead of the detected comp's).
+  ['overlay-comp-pinned', '/overlay.html?scene=recruit', overlay, async (p) => {
+    await p.click('.tl-ocomps__toggle');
+    await p.locator('.tl-ocomp', { hasText: 'Tasty Lobster' }).locator('.tl-pinbtn').click();
+    await p.mouse.move(900, 700);
+  }],
   ['overlay-opponent-hover', '/overlay.html?scene=recruit', overlay, async (p) => {
     await p.hover('.tl-opp__row:nth-child(3) .tl-opp__board');
   }, 1500],
@@ -65,6 +72,7 @@ const shots = [
   ['companion-stats', '/settings.html?scene=recruit#stats', companion],
   ['companion-heroes', '/settings.html?scene=recruit#heroes', companion],
   ['companion-trinkets', '/settings.html?scene=recruit#trinkets', companion],
+  ['companion-comps', '/settings.html?scene=recruit#comps', companion],
   ['companion-settings', '/settings.html?scene=recruit#settings', companion],
 ];
 

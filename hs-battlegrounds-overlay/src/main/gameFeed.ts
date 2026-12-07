@@ -1,6 +1,7 @@
 /**
  * Wraps a BgTracker: feeds it log lines and publishes `BgGameState` snapshots
- * throttled to ~8/s, but immediately whenever the tracker emits events.
+ * throttled to ~8/s, but immediately whenever the tracker emits events or Bob's offers
+ * change (refresh, buy, new shop: the shop highlights should not lag behind the game).
  * Used for both the live log and the demo replay. No Electron imports.
  *
  * Also the tracker's diagnostics log: every event, phase transitions (with how far
@@ -26,6 +27,8 @@ export interface TrackerLike {
   diagnostics?(): TrackerDiagnostics;
   /** Lobby tribes read from the hero-pick screen. */
   setLobbyTribes?(tribes: Tribe[]): boolean;
+  /** Cheap fingerprint of the shop's offers ('' outside a shop turn). */
+  shopKey?(): string;
   /** Set by GameFeed: a packet whose handling threw (skipped). */
   onPacketError?: (err: unknown, info: PacketErrorInfo) => void;
 }
@@ -98,6 +101,8 @@ export class GameFeed {
   private lastUnparsed = 0;
   private readonly limiter = new RateLimiter(DETAILED_PER_MINUTE, 60_000);
   private game: GameCounters | undefined;
+  /** Shop fingerprint at the last check: a change is published at once. */
+  private lastShopKey = '';
 
   constructor(private readonly opts: GameFeedOptions) {
     this.tracker = opts.tracker;
@@ -218,6 +223,7 @@ export class GameFeed {
     this.checkUnparsed(this.diagnostics());
     if (events.length) {
       this.logEvents(events);
+      this.shopChanged();
       this.throttle.request(true);
       try {
         this.opts.onEvents(events);
@@ -225,9 +231,22 @@ export class GameFeed {
         this.log.error('event handler failed', err);
       }
     } else if (this.tracker.version !== this.publishedVersion) {
-      this.throttle.request(false);
+      this.throttle.request(this.shopChanged());
     }
     return events;
+  }
+
+  /** True when Bob's offers changed since the last check. */
+  private shopChanged(): boolean {
+    let key: string;
+    try {
+      key = this.tracker.shopKey?.() ?? '';
+    } catch {
+      return false;
+    }
+    if (key === this.lastShopKey) return false;
+    this.lastShopKey = key;
+    return key !== '';
   }
 
   /** Swaps the tracker (e.g. new card data) and publishes the new state. */

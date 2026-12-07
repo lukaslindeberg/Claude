@@ -4,7 +4,7 @@ import { useViewport } from '../hooks/useViewport';
 import { HeroPortrait } from '../components/HeroPortrait';
 import { GameCard } from '../components/GameCard';
 import { MinionToken, type TokenMinion } from '../components/MinionToken';
-import { effectiveScale, heroPickCenters, trinketPickLayout, type Rect } from './layout';
+import { SHOP_ROW, effectiveScale, heroPickCenters, shopSlotCenters, trinketPickLayout, type Rect } from './layout';
 import type { Viewport } from '../hooks/useViewport';
 
 /** Where the game draws its leaderboard (fractions of the window height, x from the centre). */
@@ -35,6 +35,8 @@ export function DemoBackdrop() {
   const spellsInShop = (game?.shop ?? []).filter((s) => s.type === 'SPELL');
   const scale = useApp((s) => effectiveScale(s.settings.scale, vp));
   const trinkets = phase === 'recruit' ? (game?.trinketOptions ?? []) : [];
+  /** Bob's minions drawn about as tall as the game's (SHOP_ROW.cardHeight). */
+  const slotZoom = (SHOP_ROW.cardHeight * H) / 125;
 
   return (
     <div className="tl-demo-bg" aria-hidden>
@@ -76,16 +78,25 @@ export function DemoBackdrop() {
               <div className="tl-demo-bg__bob" style={{ left: vp.width / 2 - H * 0.07, top: H * 0.05, width: H * 0.14, height: H * 0.14 }}>
                 <span>Bob</span>
               </div>
-              <div className="tl-demo-bg__row" style={{ top: H * 0.29 }}>
-                {shop.map((m, i) => (
-                  <MinionToken key={i} minion={m} size="lg" tooltip={false} />
-                ))}
-                {spellsInShop.map((s) => (
-                  <div key={s.entityId} className="tl-demo-bg__spell">
+              {/* Bob's minions where the overlay expects the game's tavern row (SHOP_ROW in layout.ts). */}
+              {shop.map((m, i, all) => (
+                <div key={i} className="tl-demo-bg__slot" style={{ left: shopSlotCenters(all.length, vp)[i], top: SHOP_ROW.centerY * H }}>
+                  <div style={{ zoom: slotZoom }}>
+                    <MinionToken minion={m} size="lg" tooltip={false} />
+                  </div>
+                </div>
+              ))}
+              {spellsInShop.map((s, i) => (
+                <div
+                  key={s.entityId}
+                  className="tl-demo-bg__slot"
+                  style={{ left: vp.width / 2 + ((shop.length + 1) / 2 + i + 0.25) * SHOP_ROW.spacing * H, top: SHOP_ROW.centerY * H }}
+                >
+                  <div className="tl-demo-bg__spell" style={{ zoom: slotZoom }}>
                     {db.name(s.cardId)}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </>
           ) : opponent ? (
             <>

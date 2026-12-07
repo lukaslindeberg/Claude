@@ -48,7 +48,7 @@ export function bundledCompGuides(): CompGuidesBundle {
  * than a misleading one.
  */
 /** Economy / support cards many comps share (Brann, Rogers, Privateer, Balinda, Kelp Keeper, Escapee): not evidence of a match. */
-const SHARED_SUPPORT = new Set(["BG_LOE_077", "BG33_823", "BG33_825", "BG35_883", "BG36_701", "BG36_523"]);
+export const SHARED_SUPPORT: ReadonlySet<string> = new Set(["BG_LOE_077", "BG33_823", "BG33_825", "BG35_883", "BG36_701", "BG36_523"]);
 
 export function attachMatchedStats(comps: CompGuide[], community: CompGuide[]): void {
   const pairs: { c: CompGuide; f: CompGuide; specific: number; shared: number; all: number }[] = [];

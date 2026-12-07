@@ -98,6 +98,10 @@ export const StarIcon = ({ size, className, title }: P) =>
 
 export const ShieldIcon = TauntIcon;
 
+/** Push pin (pinned comp). */
+export const PinIcon = ({ size, className, title }: P) =>
+  svg(size, className, <path d="M5.2 1.8h5.6v1.4l-1 .8v3.4l2.3 2v1.4H8.7L8 14.6l-.7-3.8H3.9V9.4l2.3-2V4l-1-.8V1.8Z" fill="currentColor" />, undefined, title);
+
 export const ChevronIcon = ({ size, className, dir = 'down' }: P & { dir?: 'down' | 'up' | 'left' | 'right' }) => {
   const rot = { down: 0, up: 180, left: 90, right: -90 }[dir];
   return svg(size, className, <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" transform={`rotate(${rot} 8 8)`} />);

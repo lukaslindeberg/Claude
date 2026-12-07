@@ -131,3 +131,49 @@ export function countersPlacement(vp: Viewport, size: { width: number; height: n
   const maxLeft = vp.width - size.width - EDGE;
   return { left: Math.round(Math.max(EDGE, Math.min(left, maxLeft))), top: Math.round(H * 0.045) };
 }
+
+// ---------------------------------------------------------------------------
+// Bob's tavern row (shop highlights)
+// ---------------------------------------------------------------------------
+
+/**
+ * Hearthstone's tavern row, in game-height units. These are estimates (tune them here):
+ * like the rest of the board the row scales with the window height and stays centred
+ * horizontally (pillarboxed beyond 16:9). Bob deals the offered minions left to right in
+ * ZONE_POSITION order, centred on the window, one card spacing apart: the same spacing as
+ * the minion rows on the board, where seven minions fill about 63 % of the 4:3 play area
+ * (0.63 × 4/3 ÷ 7 ≈ 0.12·H; ≈ 0.115·H on 16:9 screenshots). The row sits under Bob, centred
+ * at about a third of the height. Tavern spells are not counted: they sit apart from the
+ * minions.
+ */
+export const SHOP_ROW = {
+  /** Vertical centre of the tavern minions. */
+  centerY: 0.335,
+  /** Distance between the centres of two neighbouring minions. */
+  spacing: 0.115,
+  /** Height of a tavern minion (portrait with its tier stars and stat gems). */
+  cardHeight: 0.15,
+};
+
+/** Screen x (window px) of each tavern-minion slot, left to right, for `count` minions. */
+export function shopSlotCenters(count: number, vp: Viewport): number[] {
+  const step = SHOP_ROW.spacing * vp.height;
+  const mid = vp.width / 2;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => mid + (i - (count - 1) / 2) * step);
+}
+
+/** Where a shop-highlight marker goes: centred on the top edge of the minion in `slot`. */
+export function shopMarkerPoint(slot: number, count: number, vp: Viewport): { x: number; y: number } {
+  const x = shopSlotCenters(count, vp)[slot] ?? vp.width / 2;
+  return { x, y: (SHOP_ROW.centerY - SHOP_ROW.cardHeight / 2) * vp.height };
+}
+
+/**
+ * Hero pick: the comps plaque on the left, below the top-left corner (the Comps plaque),
+ * as wide as the space left of the leftmost hero's stat card allows.
+ */
+export function heroPickCompsPlacement(heroCount: number, vp: Viewport, s: number): { left: number; top: number; maxWidth: number } {
+  const first = heroPickCenters(Math.max(1, heroCount), vp)[0];
+  const cardLeft = first - (PICK_CARD_WIDTH.hero * s) / 2;
+  return { left: EDGE, top: Math.round(vp.height * 0.085), maxWidth: Math.max(180, Math.round(cardLeft - 2 * EDGE)) };
+}
