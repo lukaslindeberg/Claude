@@ -11,6 +11,8 @@ import { useLobbyTribes } from './synergy';
 
 /** Comp guides for the overlay, loaded once per window. */
 let cache: Promise<CompGuidesBundle | undefined> | undefined;
+const NO_PINS: Record<string, string> = {};
+
 export function useCompGuides(): CompGuidesBundle | undefined {
   const bridge = useApp((s) => s.bridge);
   const [bundle, setBundle] = useState<CompGuidesBundle | undefined>();
@@ -29,7 +31,7 @@ export function useCompGuides(): CompGuidesBundle | undefined {
 /** The comp pinned for the current game (its own pin, else the standing pin when its tribe is in the lobby). */
 export function usePinnedComp(bundle: CompGuidesBundle | undefined): { id?: string; standing: boolean } {
   const gameId = useApp((s) => s.game?.gameId);
-  const pins = useApp((s) => s.compPins);
+  const pins = useApp((s) => s.settings.compPins ?? NO_PINS);
   const lobby = useLobbyTribes();
   return useMemo(() => resolvePin(pins, gameId, bundle?.comps ?? [], lobby.tribes), [pins, gameId, bundle, lobby.tribes]);
 }

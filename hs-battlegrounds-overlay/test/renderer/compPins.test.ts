@@ -3,8 +3,8 @@ import { STANDING_PIN } from '../../src/core/stats/compMatch';
 import { useApp } from '../../src/renderer/src/store/appStore';
 
 describe('comp pin store', () => {
-  beforeEach(() => useApp.setState({ compPins: {} }));
-  const pins = () => useApp.getState().compPins;
+  beforeEach(() => useApp.setState((s) => ({ settings: { ...s.settings, compPins: {} } })));
+  const pins = () => useApp.getState().settings.compPins ?? {};
   const pin = (key: string, id: string | null) => useApp.getState().setCompPin(key, id);
 
   it('pins per game and keeps only the newest five games', () => {

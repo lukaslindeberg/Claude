@@ -1944,27 +1944,27 @@ body.tl-body--demo.tl-body--overlay {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   transform: translate(-50%, -50%) scale(var(--tl-scale));
   color: #3a2406;
   background: radial-gradient(circle at 50% 35%, #fff2c2, var(--tl-gold) 55%, var(--tl-gold-2));
   border: 1.5px solid #6b4612;
-  box-shadow: 0 0 0 2px rgba(244, 205, 108, 0.35), 0 0 12px 3px rgba(244, 205, 108, 0.55), 0 2px 4px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 3px rgba(244, 205, 108, 0.45), 0 0 18px 6px rgba(244, 205, 108, 0.6), 0 2px 4px rgba(0, 0, 0, 0.6);
 }
 .tl-shopmark::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -9px;
-  margin-left: -4px;
-  border: 4px solid transparent;
-  border-top: 5px solid #6b4612;
+  bottom: -12px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top: 7px solid #6b4612;
 }
 .tl-shopmark.is-addon {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   color: var(--tl-gold);
   background: rgba(40, 26, 10, 0.85);
   border-color: rgba(244, 205, 108, 0.75);

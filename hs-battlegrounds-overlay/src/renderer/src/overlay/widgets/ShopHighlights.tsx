@@ -28,7 +28,7 @@ export function ShopHighlightsWidget() {
             style={{ left: Math.round(p.x), top: Math.round(p.y) }}
             title={`${m.name}: ${m.role === 'core' ? 'core' : 'add-on'} of ${comp.name}`}
           >
-            <StarIcon size={12} />
+            <StarIcon size={m.role === 'core' ? 17 : 13} />
           </span>
         );
       })}

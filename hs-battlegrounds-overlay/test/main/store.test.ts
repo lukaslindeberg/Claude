@@ -86,6 +86,21 @@ describe('settings merge', () => {
   });
 });
 
+describe('comp pins in settings', () => {
+  it('are replaced wholesale, so unpinning reaches both windows', () => {
+    const a = applySettingsPatch(DEFAULT_SETTINGS, { compPins: { g1: 'robots', '*': 'sludge' } });
+    expect(a.compPins).toEqual({ g1: 'robots', '*': 'sludge' });
+    const b = applySettingsPatch(a, { compPins: { '*': 'sludge' } });
+    expect(b.compPins).toEqual({ '*': 'sludge' });
+    expect(applySettingsPatch(b, { compPins: {} }).compPins).toEqual({});
+  });
+  it('drop junk from a hand-edited settings file', () => {
+    expect(normalizeSettings({ compPins: { g1: 'x', g2: 5, g3: '' } }).compPins).toEqual({ g1: 'x', g3: '' });
+    expect(normalizeSettings({ compPins: 'nope' }).compPins).toEqual({});
+    expect(normalizeSettings({}).compPins).toBeUndefined();
+  });
+});
+
 describe('history', () => {
   it('merges sim predictions into the matching combats', () => {
     const rec = match({

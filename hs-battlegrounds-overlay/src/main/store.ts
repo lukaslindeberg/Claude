@@ -71,12 +71,17 @@ export function normalizeSettings(saved: unknown): Settings {
   if (s.hearthstonePath !== undefined && typeof s.hearthstonePath !== 'string') delete s.hearthstonePath;
   if (s.hearthstonePath === '') delete s.hearthstonePath;
   if (s.manualRating !== undefined && !Number.isFinite(s.manualRating)) delete s.manualRating;
+  if (s.compPins !== undefined) {
+    const pins = isPlainObject(s.compPins) ? Object.entries(s.compPins).filter(([k, v]) => k.length <= 200 && typeof v === 'string' && v.length <= 200) : [];
+    // Kept even when empty: the renderers merge pushed settings, so {} is what clears their pins.
+    s.compPins = Object.fromEntries(pins.slice(-12)) as Record<string, string>;
+  }
   return s;
 }
 
 /**
  * Applies a renderer patch to the current settings.
- * - `positions` is replaced wholesale (so `{ positions: {} }` resets all widget positions);
+ * - `positions` and `compPins` are replaced wholesale (so `{ positions: {} }` resets all widget positions);
  * - other nested objects (widgets, hotkeys) are shallow-merged;
  * - an explicit `undefined`/`null` removes an optional key (e.g. hearthstonePath).
  */
@@ -85,7 +90,7 @@ export function applySettingsPatch(current: Settings, patch: Partial<Settings>):
   for (const [k, v] of Object.entries(patch ?? {})) {
     if (v === undefined || v === null) {
       delete next[k];
-    } else if (k !== 'positions' && isPlainObject(v) && isPlainObject(next[k])) {
+    } else if (k !== 'positions' && k !== 'compPins' && isPlainObject(v) && isPlainObject(next[k])) {
       next[k] = { ...(next[k] as Json), ...v };
     } else {
       next[k] = structuredClone(v);

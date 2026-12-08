@@ -49,7 +49,6 @@ export interface AppStore {
    * Comp the user pinned as this game's target, per gameId (a new game starts unpinned).
    * Shared by the overlay and the companion window through localStorage.
    */
-  compPins: Record<string, string>;
   events: BgEvent[];
   /** Overlay: simulator runs by key. */
   sims: Record<string, SimRun>;
@@ -70,15 +69,17 @@ export interface AppStore {
 }
 
 const PICKS_KEY = 'tl-lobby-picks';
-const PINS_KEY = 'tl-comp-pins';
+/** Where pins lived before 1.0.100 (per window, synced by storage events): migrated into settings. */
+const LEGACY_PINS_KEY = 'tl-comp-pins';
 
-function loadPins(): Record<string, string> {
+function takeLegacyPins(): Record<string, string> | undefined {
   try {
-    const raw = localStorage.getItem(PINS_KEY);
+    const raw = localStorage.getItem(LEGACY_PINS_KEY);
+    localStorage.removeItem(LEGACY_PINS_KEY);
     const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === 'object' ? v : {};
+    return v && typeof v === 'object' && Object.keys(v).length ? v : undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
@@ -113,7 +114,6 @@ export const useApp = create<AppStore>((set, get) => ({
   heroStats: [],
   trinketStats: [],
   lobbyPicks: loadPicks(),
-  compPins: loadPins(),
   events: [],
   sims: {},
   hidden: {},
@@ -150,33 +150,20 @@ export const useApp = create<AppStore>((set, get) => ({
   },
 
   setCompPin(key, compId) {
-    const pins = get().compPins;
+    const pins = get().settings.compPins ?? {};
     const standing = pins[STANDING_PIN];
     const rest = Object.entries(pins).filter(([g]) => g !== key && g !== STANDING_PIN);
     // A game unpinned while a standing pin exists remembers "" so the standing pin stays off.
     const value = compId ?? (key !== STANDING_PIN && standing ? '' : null);
     const games = key === STANDING_PIN ? rest : [...rest, ...(value !== null ? [[key, value]] : [])];
     const keep = key === STANDING_PIN ? compId : standing;
-    // Insertion order = age: keep the newest few games, plus the standing pin.
+    // Insertion order = age: keep the newest few games, plus the standing pin. Saved in the
+    // settings, which the main process pushes to the other window (overlay <-> companion).
     const compPins = Object.fromEntries([...games.slice(-5), ...(keep ? [[STANDING_PIN, keep]] : [])]);
-    set({ compPins });
-    try {
-      localStorage.setItem(PINS_KEY, JSON.stringify(compPins));
-    } catch {
-      /* ignore */
-    }
+    void get().updateSettings({ compPins });
   },
 }));
 
-/** A pin set in the other window (overlay / companion) arrives as a storage event. */
-function syncPinsAcrossWindows(): () => void {
-  if (typeof window === 'undefined') return () => undefined;
-  const on = (e: StorageEvent) => {
-    if (e.key === PINS_KEY) useApp.setState({ compPins: loadPins() });
-  };
-  window.addEventListener('storage', on);
-  return () => window.removeEventListener('storage', on);
-}
 
 /** Subscribe the store to a bridge. Returns an unsubscribe function. */
 export async function connectStore(bridge: TavernLensBridge, demo: boolean): Promise<() => void> {
@@ -213,7 +200,6 @@ export async function connectStore(bridge: TavernLensBridge, demo: boolean): Pro
     bridge.onToggleWidget((w) =>
       useApp.setState((s) => ({ togglePulse: { ...s.togglePulse, [w]: (s.togglePulse[w] ?? 0) + 1 } })),
     ),
-    syncPinsAcrossWindows(),
   ];
 
   // Hero stats may need a network fetch (community stats): never block startup on them.
@@ -234,6 +220,10 @@ export async function connectStore(bridge: TavernLensBridge, demo: boolean): Pro
     history: history && !pushed.has('history') ? history : s.history,
     ready: true,
   }));
+
+  // Pins saved by an older version in this window's storage move into the settings.
+  const legacyPins = takeLegacyPins();
+  if (legacyPins && !Object.keys(useApp.getState().settings.compPins ?? {}).length) void useApp.getState().updateSettings({ compPins: legacyPins });
 
   // Fresher card data from the main process (runtime-refreshed), if newer than bundled.
   bridge

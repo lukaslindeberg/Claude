@@ -455,6 +455,7 @@ export class TavernLensApp {
       setDebugLogging(!!next.verboseLogging || !!process.env.TL_DEBUG);
       this.scheduleDiagStatus(true);
     }
+    if (JSON.stringify(prev.compPins ?? {}) !== JSON.stringify(next.compPins ?? {})) log.info(`comp pins: ${JSON.stringify(next.compPins ?? {})}`);
     if (JSON.stringify(prev.hotkeys) !== JSON.stringify(next.hotkeys)) this.applyHotkeys(next);
     if (prev.launchOnStartup !== next.launchOnStartup) this.applyLoginItem(next);
     if ((prev.hearthstonePath ?? '') !== (next.hearthstonePath ?? '')) void this.discover();

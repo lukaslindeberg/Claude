@@ -798,6 +798,12 @@ export interface Settings {
   verboseLogging?: boolean;
   /** "Export diagnostics": include Hearthstone's Power.log. */
   exportIncludeGameLogs?: boolean;
+  /**
+   * Pinned comps: gameId -> comp id for one game ('' = unpinned for that game), and '*' ->
+   * the standing pin (every game where its tribe is in the lobby). Kept in settings so the
+   * overlay and companion windows always agree.
+   */
+  compPins?: Record<string, string>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

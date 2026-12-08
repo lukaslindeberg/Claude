@@ -12,6 +12,8 @@ import { useLobbyTribes } from '../../lib/synergy';
 import { Card, Empty, SectionHeader, Segmented } from '../ui';
 import { TribeFilter } from '../TribeFilter';
 
+const NO_PINS: Record<string, string> = {};
+
 type SortKey = 'tier' | 'avg';
 
 /**
@@ -29,7 +31,7 @@ export function Comps() {
   // Pin a comp: during a game for that game, otherwise for every game where its tribe is in the lobby.
   const gameId = useApp((s) => (s.game?.active && s.game.phase !== 'gameOver' && s.game.phase !== 'idle' ? s.game.gameId : undefined));
   const trackerOn = useApp((s) => s.settings.widgets.compTracker !== false);
-  const pins = useApp((s) => s.compPins);
+  const pins = useApp((s) => s.settings.compPins ?? NO_PINS);
   const setCompPin = useApp((s) => s.setCompPin);
   const pinKey = gameId ?? STANDING_PIN;
   const pinnedId = gameId ? resolvePin(pins, gameId, bundle?.comps ?? [], live.tribes).id : pins[STANDING_PIN];
