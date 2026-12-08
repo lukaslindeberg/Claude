@@ -201,7 +201,7 @@ export class TavernLensApp {
       getCardData: () => this.cardData.current.data,
       getHeroStats: () => this.getHeroStats(),
       getTrinketStats: () => this.getTrinketStats(),
-      getCompGuides: () => this.compGuides.get(this.store.getSettings().communityStats),
+      getCompGuides: () => this.compGuides.get(this.store.getSettings().communityStats, (id) => !!this.cardData.current.get(id)?.pool),
       reportSimResult: (turn, result) => this.reportSimResult(turn, result),
       startDemo: (speed) => this.startDemo(speed),
       stopDemo: () => this.stopDemo(),

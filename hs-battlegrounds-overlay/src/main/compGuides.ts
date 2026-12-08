@@ -12,6 +12,12 @@ import { attachMatchedStats, bundledCompGuides } from '@core/stats/comps';
 import { decodeMaybeGzip } from './heroStats';
 
 export { attachMatchedStats, bundledCompGuides };
+
+/** True when a quarter or more of the bundled core minions are out of the current pool. */
+export function bundledIsStale(bundle: CompGuidesBundle, inPool: (cardId: string) => boolean): boolean {
+  const core = [...new Set(bundle.comps.flatMap((c) => c.cards.filter((x) => x.role === 'core').map((x) => x.cardId)))];
+  return core.length > 0 && core.filter((id) => !inPool(id)).length * 4 >= core.length;
+}
 import { createLogger } from './logger';
 
 const log = createLogger('comps');
@@ -201,16 +207,19 @@ export class CompGuidesProvider {
   }
 
   /**
-   * The comp list: Firestone's community comps (updated every patch, each with its own tips
-   * and placement) when community data is on and available; otherwise the bundled list
-   * (offline fallback, no placements).
+   * The comp list: our bundled HSReplay-based list, with Firestone's placements matched onto
+   * it when community data is on. When a new patch has rotated the bundled list out (a
+   * quarter or more of its core minions no longer in the pool), Firestone's own community
+   * comps (updated every patch) take over until the bundled list is refreshed.
    */
-  async get(useCommunity: boolean): Promise<CompGuidesBundle> {
-    if (useCommunity) {
-      const community = await this.getCommunity().catch(() => undefined);
-      if (community?.comps.length) return community;
-    }
-    return bundledCompGuides();
+  async get(useCommunity: boolean, inPool?: (cardId: string) => boolean): Promise<CompGuidesBundle> {
+    const bundled = bundledCompGuides();
+    if (!useCommunity) return bundled;
+    const community = await this.getCommunity().catch(() => undefined);
+    if (!community?.comps.length) return bundled;
+    if (inPool && bundledIsStale(bundled, inPool)) return community;
+    attachMatchedStats(bundled.comps, community.comps);
+    return { ...bundled, statsSource: community.source };
   }
 
   prefetch(): void {

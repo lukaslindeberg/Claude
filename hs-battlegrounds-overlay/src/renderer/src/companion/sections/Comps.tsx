@@ -15,7 +15,8 @@ type SortKey = 'tier' | 'avg';
 
 /**
  * Comp guides: the strong boards this patch with their key minions, a short tip and when
- * to commit (Firestone community guides), ranked by power level or by average placement.
+ * to commit (our HSReplay-based list, or Firestone's community guides once a patch has
+ * rotated it out), ranked by power level or by average placement.
  */
 export function Comps() {
   const bridge = useApp((s) => s.bridge);
@@ -84,7 +85,13 @@ export function Comps() {
         <p className="tl-muted tl-small tl-comps__credit">
           {bundle.source === 'Firestone community comp guides'
             ? 'Comps, tiers and tips: Firestone community (tip authors named on each comp). Placement: Firestone comp statistics, last patch, all ranks. Updated every patch.'
-            : `Comp list: ${bundle.source} (built in${communityOn ? '; Firestone comps unavailable right now' : '; turn on community stats in Settings for the live Firestone comps'}).`}
+            : `Comp list: ${bundle.source}, notes in our own words. ${
+                bundle.statsSource
+                  ? 'Placement: Firestone comp statistics (last patch, all ranks) where a Firestone comp clearly matches.'
+                  : communityOn
+                    ? 'Placements unavailable right now.'
+                    : 'Turn on community stats in Settings for placements.'
+              }`}
         </p>
       ) : null}
     </div>

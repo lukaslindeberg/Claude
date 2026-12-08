@@ -42,13 +42,17 @@ export function bundledCompGuides(): CompGuidesBundle {
 
 /**
  * Copies community stats onto our comps. A Firestone comp matches one of ours when it has the
- * same tribe and contains at least half of our core minions (2 or more, one of them specific
- * to the comp rather than a shared support card); each Firestone comp
+ * same tribe, contains at least half of our core minions (2 or more, one of them specific
+ * to the comp rather than a shared support card), and at least half of its own comp-specific
+ * core minions are in ours (a hybrid of two comps matches neither); each Firestone comp
  * goes to at most one of ours, best overlap first. Unmatched comps show no placement rather
  * than a misleading one.
  */
-/** Economy / support cards many comps share (Brann, Rogers, Privateer, Balinda, Kelp Keeper, Escapee): not evidence of a match. */
-export const SHARED_SUPPORT: ReadonlySet<string> = new Set(["BG_LOE_077", "BG33_823", "BG33_825", "BG35_883", "BG36_701", "BG36_523"]);
+/**
+ * Economy / support cards many comps share (Brann, Rogers, Privateer, Balinda, Kelp Keeper,
+ * Escapee, Drakkari Enchanter, Efficient Engineer, Titus): not evidence of a match.
+ */
+export const SHARED_SUPPORT: ReadonlySet<string> = new Set(['BG_LOE_077', 'BG33_823', 'BG33_825', 'BG35_883', 'BG36_701', 'BG36_523', 'BG26_ICC_901', 'BG31_301', 'BG25_354']);
 
 export function attachMatchedStats(comps: CompGuide[], community: CompGuide[]): void {
   const pairs: { c: CompGuide; f: CompGuide; specific: number; shared: number; all: number }[] = [];
@@ -61,6 +65,9 @@ export function attachMatchedStats(comps: CompGuide[], community: CompGuide[]): 
       const shared = core.filter((id) => theirs.has(id)).length;
       const specific = core.filter((id) => theirs.has(id) && !SHARED_SUPPORT.has(id)).length;
       if (shared < 2 || shared * 2 < core.length || specific < 1) continue;
+      // ...and the other way round: at least half of their comp-specific core is in ours.
+      const theirCore = f.cards.filter((x) => x.role === 'core' && !SHARED_SUPPORT.has(x.cardId)).map((x) => x.cardId);
+      if (theirCore.filter((id) => mine.has(id)).length * 2 < theirCore.length) continue;
       pairs.push({ c, f, specific, shared, all: f.cards.filter((x) => mine.has(x.cardId)).length });
     }
   }

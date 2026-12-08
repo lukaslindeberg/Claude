@@ -237,8 +237,10 @@ export function createMockBridge(opts: MockOptions): TavernLensBridge {
     },
     async getCompGuides() {
       const bundle = bundledCompGuides();
-      if (settings.communityStats) attachMatchedStats(bundle.comps, samples.compGuides().comps);
-      return bundle;
+      if (!settings.communityStats) return bundle;
+      const community = samples.compGuides();
+      attachMatchedStats(bundle.comps, community.comps);
+      return { ...bundle, statsSource: community.source };
     },
     async reportSimResult(turn: number, result: BattleSimResult) {
       console.info(`[mock bridge] sim result for turn ${turn}`, result);

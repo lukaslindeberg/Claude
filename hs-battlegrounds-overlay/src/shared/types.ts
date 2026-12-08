@@ -615,7 +615,7 @@ export interface PlayTip {
   wantsTribes?: Tribe[];
 }
 
-/** A comp guide (Firestone community strategies + comp stats). */
+/** A comp guide (our bundled list or Firestone community strategies, with comp stats). */
 export interface CompGuideCard {
   cardId: string;
   /** core = the comp's key pieces, addon = good additions, cycle = cards you play through. */
@@ -651,6 +651,8 @@ export interface CompGuidesBundle {
   source: string;
   updatedAt: string;
   comps: CompGuide[];
+  /** Where the placements on the comps come from, when not from `source` itself. */
+  statsSource?: string;
 }
 
 export interface HeroStatsBundle {

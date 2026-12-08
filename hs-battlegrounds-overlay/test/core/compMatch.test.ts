@@ -99,12 +99,17 @@ describe('comp matcher', () => {
     expect(compTarget(['A1', 'A2'], COMPS, { pinnedId: 'gone' }).target?.comp.id).toBe('sludge');
   });
 
-  it('matches the demo board against the bundled comps', () => {
-    // Mysterious K'Thir + Nightmare Corroder + a golden Cutthroat K'Thir...: Aberration sludge.
-    const board = ['BG36_320', 'BG36_318', 'BG36_115', db.goldenOf('BG36_106') ?? 'BG36_106', 'BG36_102', 'BG36_114', 'BG36_099'];
+  it('matches a real board against the bundled comps', () => {
+    // Ominous Ooze + Shambling Shadowfiend (golden) + Underrot Infestor + filler: Ooze Aberrations.
+    const board = ['BG37_514', db.goldenOf('BG37_052') ?? 'BG37_052', 'BG37_051', 'BG19_010', 'BGS_078'];
     const t = compTarget(board, bundledCompGuides().comps, { tribes: ['ABERRATION', 'BEAST', 'MECHANICAL', 'NAGA', 'UNDEAD'], normalize });
-    expect(t.target?.comp.id).toBe('aberration_sludge');
-    expect(t.target?.ownedCore).toEqual(['BG36_115', 'BG36_320']);
+    expect(t.target?.comp.id).toBe('aberration_ooze');
+    expect([...(t.target?.ownedCore ?? [])].sort()).toEqual(['BG37_051', 'BG37_052', 'BG37_514']);
+  });
+
+  it('shared support cards alone do not pick an end-of-turn comp', () => {
+    // Drakkari + Efficient Engineer are core in four comps: no comp-specific minion yet.
+    expect(compTarget(['BG26_ICC_901', 'BG31_301'], bundledCompGuides().comps, { normalize }).target).toBeUndefined();
   });
 });
 
