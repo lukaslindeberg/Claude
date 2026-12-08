@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CardDb } from '@core/cards/cardDb';
+import { STANDING_PIN } from '@core/stats/compMatch';
 import {
   DEFAULT_SETTINGS,
   type AppStatus,
@@ -64,7 +65,8 @@ export interface AppStore {
   dismissPostMatch(gameId: string): void;
   setLobbyPicks(gameId: string, tribes: Tribe[]): void;
   /** Pin a comp for this game (null: back to the detected one). */
-  setCompPin(gameId: string, compId: string | null): void;
+  /** Pin a comp for a game, or for every game with `STANDING_PIN` as the key (null unpins). */
+  setCompPin(key: string, compId: string | null): void;
 }
 
 const PICKS_KEY = 'tl-lobby-picks';
@@ -147,10 +149,16 @@ export const useApp = create<AppStore>((set, get) => ({
     savePicks(lobbyPicks);
   },
 
-  setCompPin(gameId, compId) {
-    const rest = Object.entries(get().compPins).filter(([g]) => g !== gameId);
-    // Insertion order = age: keep the newest few games.
-    const compPins = Object.fromEntries([...rest, ...(compId ? [[gameId, compId]] : [])].slice(-5));
+  setCompPin(key, compId) {
+    const pins = get().compPins;
+    const standing = pins[STANDING_PIN];
+    const rest = Object.entries(pins).filter(([g]) => g !== key && g !== STANDING_PIN);
+    // A game unpinned while a standing pin exists remembers "" so the standing pin stays off.
+    const value = compId ?? (key !== STANDING_PIN && standing ? '' : null);
+    const games = key === STANDING_PIN ? rest : [...rest, ...(value !== null ? [[key, value]] : [])];
+    const keep = key === STANDING_PIN ? compId : standing;
+    // Insertion order = age: keep the newest few games, plus the standing pin.
+    const compPins = Object.fromEntries([...games.slice(-5), ...(keep ? [[STANDING_PIN, keep]] : [])]);
     set({ compPins });
     try {
       localStorage.setItem(PINS_KEY, JSON.stringify(compPins));

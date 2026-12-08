@@ -37,6 +37,28 @@ const W_COMPLETION = 2;
 /** A second candidate is shown when it scores at least this share of the first. */
 export const SECOND_CANDIDATE_RATIO = 0.8;
 
+/** Pin key for the standing pin: the comp to aim for in every game where its tribe is in the lobby. */
+export const STANDING_PIN = '*';
+
+/**
+ * The comp pinned for a game: the game's own pin (an empty string means "unpinned for this
+ * game"), else the standing pin when that comp exists and its tribe is in the lobby (or the
+ * lobby's tribes are not known yet, or the comp has no tribe).
+ */
+export function resolvePin(
+  pins: Readonly<Record<string, string>>,
+  gameId: string | undefined,
+  comps: readonly CompGuide[],
+  tribes: readonly Tribe[] | undefined,
+): { id?: string; standing: boolean } {
+  if (!gameId) return { standing: false };
+  if (Object.prototype.hasOwnProperty.call(pins, gameId)) return { id: pins[gameId] || undefined, standing: false };
+  const comp = comps.find((c) => c.id === pins[STANDING_PIN]);
+  if (!comp) return { standing: false };
+  if (comp.tribe && tribes?.length && !tribes.includes(comp.tribe)) return { standing: false };
+  return { id: comp.id, standing: true };
+}
+
 const identity: NormalizeId = (id) => id;
 
 /** Comps possible in a lobby: its tribes (when known) plus tribe-less comps. */

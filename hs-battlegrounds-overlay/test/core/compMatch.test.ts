@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CompGuide, ShopOffer } from '@shared/types';
 import { CardDb } from '../../src/core/cards/cardDb';
 import { bundledCompGuides } from '../../src/core/stats/comps';
-import { compProgress, compTarget, compsForLobby, matchComps, ownedIds, shopHighlights, SECOND_CANDIDATE_RATIO } from '../../src/core/stats/compMatch';
+import { compProgress, compTarget, compsForLobby, matchComps, ownedIds, resolvePin, shopHighlights, SECOND_CANDIDATE_RATIO, STANDING_PIN } from '../../src/core/stats/compMatch';
 
 const db = CardDb.bundled();
 const normalize = (id: string) => db.normalOf(id);
@@ -143,5 +143,27 @@ describe('shop highlights', () => {
     expect(shopHighlights(shop, t.target?.comp, { phase: 'recruit' }).map((h) => h.cardId)).toEqual(['M1', 'M9', 'M3']);
     const auto = compTarget(['A1', 'A2'], COMPS);
     expect(shopHighlights(shop, auto.target?.comp, { phase: 'recruit' })).toEqual([]);
+  });
+});
+
+describe('pins', () => {
+  const comps = [ROBOTS, SLUDGE, comp('anything', undefined, ['N1', 'N2'])];
+
+  it("a game's own pin wins; an empty one means unpinned for that game", () => {
+    expect(resolvePin({ g1: 'sludge', [STANDING_PIN]: 'robots' }, 'g1', comps, ['MECHANICAL'])).toEqual({ id: 'sludge', standing: false });
+    expect(resolvePin({ g1: '', [STANDING_PIN]: 'robots' }, 'g1', comps, ['MECHANICAL'])).toEqual({ id: undefined, standing: false });
+  });
+
+  it('the standing pin applies when its tribe is in the lobby (or the lobby is not known yet)', () => {
+    const pins = { [STANDING_PIN]: 'robots' };
+    expect(resolvePin(pins, 'g2', comps, ['MECHANICAL', 'BEAST'])).toEqual({ id: 'robots', standing: true });
+    expect(resolvePin(pins, 'g2', comps, [])).toEqual({ id: 'robots', standing: true });
+    expect(resolvePin(pins, 'g2', comps, ['BEAST', 'UNDEAD'])).toEqual({ standing: false });
+    expect(resolvePin({ [STANDING_PIN]: 'anything' }, 'g2', comps, ['BEAST'])).toEqual({ id: 'anything', standing: true });
+  });
+
+  it('nothing without a game, or when the pinned comp left the list', () => {
+    expect(resolvePin({ [STANDING_PIN]: 'robots' }, undefined, comps, [])).toEqual({ standing: false });
+    expect(resolvePin({ [STANDING_PIN]: 'gone' }, 'g3', comps, [])).toEqual({ standing: false });
   });
 });

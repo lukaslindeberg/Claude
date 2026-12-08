@@ -6,6 +6,7 @@ import { HeroTierBadge, TribeEmblem } from '../../components/Bits';
 import { MinionToken } from '../../components/MinionToken';
 import { PinIcon } from '../../components/Icons';
 import { num, pct } from '../../lib/format';
+import { resolvePin, STANDING_PIN } from '@core/stats/compMatch';
 import { tribeLabel } from '../../lib/tribes';
 import { useLobbyTribes } from '../../lib/synergy';
 import { Card, Empty, SectionHeader, Segmented } from '../ui';
@@ -25,12 +26,17 @@ export function Comps() {
   const [bundle, setBundle] = useState<CompGuidesBundle | undefined | null>(null);
   const [tribes, setTribes] = useState<Tribe[]>(() => live.tribes);
   const [sort, setSort] = useState<SortKey>('tier');
-  // Pin a comp as this game's target (comp tracker): only while a game is on.
+  // Pin a comp: during a game for that game, otherwise for every game where its tribe is in the lobby.
   const gameId = useApp((s) => (s.game?.active && s.game.phase !== 'gameOver' && s.game.phase !== 'idle' ? s.game.gameId : undefined));
   const trackerOn = useApp((s) => s.settings.widgets.compTracker !== false);
-  const pinnedId = useApp((s) => (gameId ? s.compPins[gameId] : undefined));
+  const pins = useApp((s) => s.compPins);
   const setCompPin = useApp((s) => s.setCompPin);
-  const pinFor = gameId && trackerOn ? (id: string) => setCompPin(gameId, pinnedId === id ? null : id) : undefined;
+  const pinKey = gameId ?? STANDING_PIN;
+  const pinnedId = gameId ? resolvePin(pins, gameId, bundle?.comps ?? [], live.tribes).id : pins[STANDING_PIN];
+  const pinFor = trackerOn ? (id: string) => setCompPin(pinKey, pinnedId === id ? null : id) : undefined;
+  const pinHint = gameId
+    ? 'Pin as your target for this game: the overlay tracks it and highlights its minions in the shop'
+    : 'Pin as your comp: in every game where its tribe is in the lobby, the overlay tracks it and highlights its minions in the shop';
 
   useEffect(() => {
     let alive = true;
@@ -68,6 +74,13 @@ export function Comps() {
         }
       />
       <TribeFilter value={tribes} onChange={setTribes} />
+      {trackerOn ? (
+        <p className="tl-muted tl-small tl-comps__pinhint">
+          {gameId
+            ? 'Pin a comp to make it your target for this game: the overlay tracks it and marks its minions in Bob\'s shop.'
+            : 'Pin a comp to aim for it: in every game where its tribe is in the lobby, the overlay tracks it and marks its minions in Bob\'s shop. Without a pin it follows the comp your board is heading to.'}
+        </p>
+      ) : null}
       {bundle === null ? (
         <Empty title="Loading comps…" />
       ) : !bundle?.comps.length ? (
@@ -77,7 +90,7 @@ export function Comps() {
       ) : (
         <div className="tl-comps">
           {comps.map((c) => (
-            <CompCard key={c.id} comp={c} pinned={pinnedId === c.id} onPin={pinFor ? () => pinFor(c.id) : undefined} />
+            <CompCard key={c.id} comp={c} pinned={pinnedId === c.id} pinHint={pinHint} onPin={pinFor ? () => pinFor(c.id) : undefined} />
           ))}
         </div>
       )}
@@ -98,7 +111,7 @@ export function Comps() {
   );
 }
 
-function CompCard({ comp, pinned, onPin }: { comp: CompGuide; pinned?: boolean; onPin?: () => void }) {
+function CompCard({ comp, pinned, pinHint, onPin }: { comp: CompGuide; pinned?: boolean; pinHint: string; onPin?: () => void }) {
   const db = useApp((s) => s.cardDb);
   const token = (cardId: string) => {
     const card = db.get(cardId);
@@ -127,7 +140,7 @@ function CompCard({ comp, pinned, onPin }: { comp: CompGuide; pinned?: boolean; 
           </div>
         ) : null}
         {onPin ? (
-          <button type="button" className={clsx('tl-btn tl-comp__pin', pinned && 'is-on')} onClick={onPin} title={pinned ? 'Unpin: the overlay goes back to the comp it detects' : 'Pin as your target for this game: the overlay tracks it and highlights its minions in the shop'}>
+          <button type="button" className={clsx('tl-btn tl-comp__pin', pinned && 'is-on')} onClick={onPin} title={pinned ? 'Unpin: the overlay goes back to the comp it detects' : pinHint}>
             <PinIcon size={13} />
             {pinned ? 'Pinned' : 'Pin'}
           </button>

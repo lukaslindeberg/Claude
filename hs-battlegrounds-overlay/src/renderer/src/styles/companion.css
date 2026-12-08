@@ -1774,6 +1774,9 @@ kbd {
 .tl-comps__credit {
   margin-top: 14px;
 }
+.tl-comps__pinhint {
+  margin: 6px 0 10px;
+}
 .tl-comp__objective {
   margin: 0;
   font-size: 13.5px;

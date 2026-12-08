@@ -9,7 +9,7 @@ import { PinIcon } from '../../components/Icons';
 import { num } from '../../lib/format';
 import { tribeLabel } from '../../lib/tribes';
 import { useLobbyTribes } from '../../lib/synergy';
-import { useCompGuides, useCompTarget, useShopHighlights } from '../../lib/compTracker';
+import { useCompGuides, useCompTarget, usePinnedComp, useShopHighlights } from '../../lib/compTracker';
 import { DragHandle, FloatingWidget } from '../Widget';
 
 const OPEN_KEY = 'tl-comps-open';
@@ -48,6 +48,7 @@ export function CompsWidget({ tracker = true, shopNames = true }: { tracker?: bo
   const inShop = useShopHighlights(target);
   const pins = useApp((s) => s.setCompPin);
   const pinnedId = target.pinned?.comp.id;
+  const standing = usePinnedComp(bundle).standing;
   const [open, setOpenState] = useState(readOpen);
   const [expanded, setExpanded] = useState<string | null>(null);
   const setOpen = (v: boolean) => {
@@ -84,7 +85,7 @@ export function CompsWidget({ tracker = true, shopNames = true }: { tracker?: bo
             </button>
           </div>
           {tracker && target.target ? (
-            <CompTracker pinned={target.pinned} detected={target.detected} inShop={shopNames ? inShop : []} onUnpin={() => setPin(null)} />
+            <CompTracker pinned={target.pinned} standing={standing} detected={target.detected} inShop={shopNames ? inShop : []} onUnpin={() => setPin(null)} />
           ) : null}
           {open ? (
             <div className="tl-ocomps__list">
@@ -107,7 +108,7 @@ export function CompsWidget({ tracker = true, shopNames = true }: { tracker?: bo
 }
 
 /** "Heading to: <comp> · 3/5 core", the missing core minions, Bob's matching offers. */
-function CompTracker({ pinned, detected, inShop, onUnpin }: { pinned?: CompMatch; detected: CompMatch[]; inShop: ShopHighlight[]; onUnpin: () => void }) {
+function CompTracker({ pinned, standing, detected, inShop, onUnpin }: { pinned?: CompMatch; standing?: boolean; detected: CompMatch[]; inShop: ShopHighlight[]; onUnpin: () => void }) {
   const token = useToken();
   const main = pinned ?? detected[0];
   if (!main) return null;
@@ -116,8 +117,8 @@ function CompTracker({ pinned, detected, inShop, onUnpin }: { pinned?: CompMatch
   return (
     <div className={clsx('tl-ctrack', pinned && 'is-pinned')}>
       <div className="tl-ctrack__line">
-        {pinned ? <PinIcon size={12} className="tl-ctrack__pin" title="Pinned for this game" /> : null}
-        <span className="tl-ctrack__label">{pinned ? 'Pinned:' : 'Heading to:'}</span>
+        {pinned ? <PinIcon size={12} className="tl-ctrack__pin" title={standing ? 'Your pinned comp (Comps page): used in every game where its tribe is in the lobby' : 'Pinned for this game'} /> : null}
+        <span className="tl-ctrack__label">{pinned ? (standing ? 'Your comp:' : 'Pinned:') : 'Heading to:'}</span>
         <b className="tl-ctrack__name">{main.comp.name}</b>
         <span className="tl-ctrack__count">
           · {main.ownedCore.length}/{main.coreTotal} core
@@ -132,7 +133,7 @@ function CompTracker({ pinned, detected, inShop, onUnpin }: { pinned?: CompMatch
           <span className="tl-ctrack__done">complete</span>
         )}
         {pinned ? (
-          <button type="button" className="tl-ctrack__unpin" onClick={onUnpin} title="Unpin: back to the detected comp">
+          <button type="button" className="tl-ctrack__unpin" onClick={onUnpin} title={standing ? 'Off for this game: back to the detected comp (unpin it on the Comps page to stop for good)' : 'Unpin: back to the detected comp'}>
             ×
           </button>
         ) : null}

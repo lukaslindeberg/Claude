@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { CompGuidesBundle } from '@shared/types';
-import { compTarget, shopHighlights, type CompTarget, type ShopHighlight } from '@core/stats/compMatch';
+import { compTarget, resolvePin, shopHighlights, type CompTarget, type ShopHighlight } from '@core/stats/compMatch';
 import { useApp } from '../store/appStore';
 import { useLobbyTribes } from './synergy';
 
@@ -26,20 +26,22 @@ export function useCompGuides(): CompGuidesBundle | undefined {
   return bundle;
 }
 
-/** The comp pinned for the current game (undefined: auto-detect). */
-export function usePinnedCompId(): string | undefined {
+/** The comp pinned for the current game (its own pin, else the standing pin when its tribe is in the lobby). */
+export function usePinnedComp(bundle: CompGuidesBundle | undefined): { id?: string; standing: boolean } {
   const gameId = useApp((s) => s.game?.gameId);
-  return useApp((s) => (gameId ? s.compPins[gameId] : undefined));
+  const pins = useApp((s) => s.compPins);
+  const lobby = useLobbyTribes();
+  return useMemo(() => resolvePin(pins, gameId, bundle?.comps ?? [], lobby.tribes), [pins, gameId, bundle, lobby.tribes]);
 }
 
-/** The local player's target comp: pinned for this game, else detected from board + hand. */
+/** The local player's target comp: pinned (this game or standing), else detected from board + hand. */
 export function useCompTarget(bundle: CompGuidesBundle | undefined): CompTarget {
   const board = useApp((s) => s.game?.localBoard);
   const hand = useApp((s) => s.game?.localHand);
   const active = useApp((s) => !!s.game?.active);
   const db = useApp((s) => s.cardDb);
   const lobby = useLobbyTribes();
-  const pinnedId = usePinnedCompId();
+  const pinnedId = usePinnedComp(bundle).id;
   // Re-match only when the cards change, not on every stat update.
   const key = [...(board ?? []), ...(hand ?? [])].map((m) => m.cardId).join(',');
   return useMemo(() => {
