@@ -153,6 +153,9 @@ export const SHOP_ROW = {
   spacing: 0.115,
   /** Height of a tavern minion (portrait with its tier stars and stat gems). */
   cardHeight: 0.15,
+  /** The oval portrait inside it (the highlight ring). */
+  portraitWidth: 0.092,
+  portraitHeight: 0.122,
 };
 
 /** Screen x (window px) of each tavern-minion slot, left to right, for `count` minions. */
@@ -160,6 +163,12 @@ export function shopSlotCenters(count: number, vp: Viewport): number[] {
   const step = SHOP_ROW.spacing * vp.height;
   const mid = vp.width / 2;
   return Array.from({ length: Math.max(0, count) }, (_, i) => mid + (i - (count - 1) / 2) * step);
+}
+
+/** The minion portrait in `slot` (centre and size, window px): the shop-highlight ring. */
+export function shopSlotRect(slot: number, count: number, vp: Viewport): { x: number; y: number; w: number; h: number } {
+  const x = shopSlotCenters(count, vp)[slot] ?? vp.width / 2;
+  return { x, y: SHOP_ROW.centerY * vp.height, w: SHOP_ROW.portraitWidth * vp.height, h: SHOP_ROW.portraitHeight * vp.height };
 }
 
 /** Where a shop-highlight marker goes: centred on the top edge of the minion in `slot`. */
