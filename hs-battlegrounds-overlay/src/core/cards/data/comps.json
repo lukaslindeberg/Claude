@@ -1,0 +1,323 @@
+{
+ "source": "based on HSReplay's comp tier list (December 2026, patch 37.2)",
+ "updatedAt": "2026-12-08",
+ "comps": [
+  {
+   "id": "undead_overflow",
+   "name": "Undead Overflow",
+   "tier": "S",
+   "difficulty": "Medium",
+   "objective": "Overflow your board to scale Undead",
+   "core": [
+    "BG30_129",
+    "BG25_354",
+    "BG37_871",
+    "BG34_694"
+   ],
+   "addon": [
+    "BG30_124",
+    "BGS_078",
+    "BG35_883"
+   ],
+   "tribe": "UNDEAD",
+   "tip": "Stack Scaretaker's Deathrattles on one Undead (Balinda doubles them) and let Macaw trigger it. Every overflowing card grows Catacomb Crasher and Thundering Abomination, and Titus doubles that. Advanced: put the Deathrattles on a midgame Wintergrasp Ghoul for around ten Tomb Turnings a turn, then use Mummifier and Maw Caster to destroy and reborn Scaretaker so it fires several times a turn.",
+   "whenToCommit": "Scaretaker + Catacomb Crasher, or Wintergrasp Ghoul + Titus",
+   "enabler": [
+    "BG37_871",
+    "BG34_694"
+   ]
+  },
+  {
+   "id": "demon_apm_shop_buff",
+   "name": "Demon Shop Buff (APM)",
+   "tier": "S",
+   "difficulty": "Hard",
+   "objective": "Cast spells to buff the shop, then eat it",
+   "core": [
+    "BG37_006",
+    "BG32_892",
+    "BG31_871",
+    "BG32_873",
+    "BG33_825",
+    "BG33_823"
+   ],
+   "addon": [
+    "BG35_155",
+    "BG_LOE_077",
+    "BG26_523",
+    "BG37_022"
+   ],
+   "tribe": "DEMON",
+   "tip": "Needs a big economy, usually Rogers + Privateer. Dream Inquisitor and Ashen Corruptor buff the shop and Batty Terrorguard eats it. Keep the Gold infinite and cast as many Bounties as you can. Without Pirates in the lobby, Napper is your spell source.",
+   "whenToCommit": "An early Rogers + Privateer, or an early Napper",
+   "enabler": [
+    "BG33_823"
+   ]
+  },
+  {
+   "id": "murloc_apm",
+   "name": "Murloc Spells (APM)",
+   "tier": "S",
+   "difficulty": "Hard",
+   "objective": "Cast Tavern Tier 3 spells to scale Murlocs",
+   "core": [
+    "BG33_893",
+    "BG37_022",
+    "BG_LOE_077"
+   ],
+   "addon": [
+    "BG27_556",
+    "BG34_142",
+    "BG31_149",
+    "BG36_704",
+    "BG26_354",
+    "BG37_863"
+   ],
+   "tribe": "MURLOC",
+   "tip": "Brann + Gorloc Gardener make the Gold infinite; Greymist Infiltrator gets you there early with a combat of Brann's Blessing. Scale with Primitive Painter and favour Murlocs with many keywords: Bubble Gunner gets them all. Advanced: keep a Venomous Bubble Gunner in hand for Diremuck Forager to summon (a golden Diremuck can pull another golden Diremuck), and buff your hand with Ambitious Recruit.",
+   "whenToCommit": "Brann + Primitive Painter + Gorloc Gardener",
+   "enabler": [
+    "BG_LOE_077",
+    "BG37_022"
+   ]
+  },
+  {
+   "id": "beast_goldrinn",
+   "name": "Goldrinn Beasts",
+   "tier": "A",
+   "difficulty": "Medium",
+   "objective": "Scale the Beasts you summon in combat",
+   "core": [
+    "BGS_018",
+    "BG25_354",
+    "BGS_078",
+    "BG26_802",
+    "BG35_604"
+   ],
+   "addon": [
+    "BG36_204",
+    "BG19_010",
+    "BG26_800"
+   ],
+   "tribe": "BEAST",
+   "tip": "Trigger Goldrinn as often as possible with Macaw and Titus, then summon Beasts with Sewer Lord so they pick up the buff. Banana Slamma multiplies what you summon and answers big enemy minions; Headhunter Gryphon adds Beasts and economy.",
+   "whenToCommit": "Goldrinn + Macaw or Titus",
+   "enabler": [
+    "BG36_204",
+    "BGS_078"
+   ]
+  },
+  {
+   "id": "quilboar_end_of_turn",
+   "name": "Quilboar Keywords",
+   "tier": "A",
+   "difficulty": "Easy",
+   "objective": "Play gems at the end of your turn",
+   "core": [
+    "BG33_885",
+    "BG35_431",
+    "BG26_ICC_901",
+    "BG31_301",
+    "BG37_312"
+   ],
+   "addon": [
+    "BG37_034",
+    "BG26_160",
+    "BG35_433",
+    "BG23_017"
+   ],
+   "tribe": "QUILBOAR",
+   "tip": "Grow your gems (Prickly Piper, Sanguine Refiner, Sanguine Champion, or cycling Fearless Foodie), then give Earthsong Shaman keywords: Taunt is easy, Hog Watcher gives Divine Shield, Temple Keeper the rest. Drakkari doubles the end-of-turn effects and Efficient Engineer fires the Shaman again.",
+   "whenToCommit": "Gem scaling (Sanguine Refiner) + Earthsong Shaman",
+   "enabler": [
+    "BG33_885"
+   ]
+  },
+  {
+   "id": "dragon_nether_drake",
+   "name": "Nether Drake Dragons",
+   "tier": "A",
+   "difficulty": "Easy",
+   "objective": "Scale Dragons at the end of your turn",
+   "core": [
+    "BG26_ICC_901",
+    "BG24_003",
+    "BG31_301"
+   ],
+   "addon": [
+    "BG37_012",
+    "BG28_595"
+   ],
+   "tribe": "DRAGON",
+   "tip": "Find Nether Drake early. Drakkari doubles the scaling and Efficient Engineer triggers the Drake as many times as possible.",
+   "whenToCommit": "Nether Drake + Drakkari or Efficient Engineer",
+   "enabler": [
+    "BG24_003"
+   ]
+  },
+  {
+   "id": "aberration_ooze",
+   "name": "Ooze Aberrations",
+   "tier": "A",
+   "difficulty": "Medium",
+   "objective": "Discard Oozes to buff Aberrations",
+   "core": [
+    "BG37_052",
+    "BG37_512",
+    "BG37_051",
+    "BG25_354",
+    "BG37_514"
+   ],
+   "addon": [
+    "BG37_510",
+    "BG37_049",
+    "BG37_521"
+   ],
+   "tribe": "ABERRATION",
+   "tip": "Make as many Growing Oozes as you can with Ominous Ooze + Titus, reborn the Ooze with Faceless Necromancer, and discard the Oozes with Shambling Shadowfiend. Underrot Infestor and Tainted Tormentor are the Aberrations worth buffing.",
+   "whenToCommit": "Ooze generation (Ominous Ooze) + discard (Shambling Shadowfiend)",
+   "enabler": [
+    "BG37_514"
+   ]
+  },
+  {
+   "id": "menagerie_amalgam",
+   "name": "Menagerie Amalgam",
+   "tier": "A",
+   "difficulty": "Medium",
+   "objective": "Cast targeted spells to scale every tribe",
+   "core": [
+    "BG_LOE_077",
+    "BG35_883",
+    "BG36_640"
+   ],
+   "addon": [
+    "BG32_821",
+    "BG37_323",
+    "BG37_326"
+   ],
+   "tip": "Target Gatekeeper Amalgam with spells to buff one minion of each type. Balinda doubles the scaling, Brann gives more spells and economy. With Y'Shaarj as the Deity, a Reborn Amalgam is very strong since Y'Shaarj brings a big unit back.",
+   "whenToCommit": "Gatekeeper Amalgam + Balinda, or spell power (Felfire Conjurer)",
+   "enabler": [
+    "BG32_821",
+    "BG36_640"
+   ]
+  },
+  {
+   "id": "dragon_dragonstorm",
+   "name": "Dragonstorm",
+   "tier": "B",
+   "difficulty": "Medium",
+   "objective": "Cast Dragonstorm to buff Dragons at the end of your turn",
+   "core": [
+    "BG31_301",
+    "BG37_012",
+    "BG26_ICC_901",
+    "BG32_821",
+    "BG37_011"
+   ],
+   "addon": [
+    "BG28_595"
+   ],
+   "tribe": "DRAGON",
+   "tip": "Felfire Conjurer grows your spell power and Twilight Traverser makes Dragons; Drakkari doubles both and Efficient Engineer on the Traverser makes more. With the full setup, use those Dragons to trigger Scaled Sovereign as often as you can each turn.",
+   "whenToCommit": "Drakkari + Twilight Traverser + Efficient Engineer, with good economy and triples",
+   "enabler": [
+    "BG37_012"
+   ]
+  },
+  {
+   "id": "pirate_apm_bounties",
+   "name": "Pirate Bounties (APM)",
+   "tier": "B",
+   "difficulty": "Hard",
+   "objective": "Use infinite Gold to scale Pirates",
+   "core": [
+    "BG33_823",
+    "BG33_826",
+    "BG_LOE_077",
+    "BG33_825"
+   ],
+   "addon": [
+    "BG26_810",
+    "BG37_033",
+    "BG27_005"
+   ],
+   "tribe": "PIRATE",
+   "tip": "Rogers + Privateer make the Gold infinite (Brann helps you start) and Wizened Captain grows with every spell you cast.",
+   "whenToCommit": "Rogers + Privateer for infinite Gold",
+   "enabler": [
+    "BG33_823"
+   ]
+  },
+  {
+   "id": "dragon_apm_evoker",
+   "name": "Evoker Dragons (APM)",
+   "tier": "B",
+   "difficulty": "Hard",
+   "objective": "Cast spells to scale Dragons",
+   "core": [
+    "BG29_813",
+    "BG32_822",
+    "BG33_823",
+    "BG33_825"
+   ],
+   "addon": [
+    "BG_LOE_077",
+    "BG24_500"
+   ],
+   "tribe": "DRAGON",
+   "tip": "Fire-forged Evoker grows with every spell, and the spells are Bounties from Rogers + Privateer, so it only works with infinite Gold (Brann helps). Cycle cheap cards like Sellemental to keep spending. Keep Persistent Poet on board to make the Evoker's stats permanent and use Amber Guardian for a permanent Divine Shield.",
+   "whenToCommit": "Evoker + Rogers + Privateer",
+   "enabler": [
+    "BG33_823"
+   ]
+  },
+  {
+   "id": "menagerie_eclectic",
+   "name": "Eclectic Musician",
+   "tier": "B",
+   "difficulty": "Easy",
+   "objective": "Scale every tribe at the end of your turn",
+   "core": [
+    "BG26_ICC_901",
+    "BG31_301",
+    "BG37_318"
+   ],
+   "addon": [
+    "BG26_817",
+    "BG37_182"
+   ],
+   "tip": "Eclectic Musician + Drakkari scale all your tribes at the end of the turn. Roll for Efficient Engineers to trigger the Musician again.",
+   "whenToCommit": "Eclectic Musician + Drakkari or Efficient Engineer",
+   "enabler": [
+    "BG37_318"
+   ]
+  },
+  {
+   "id": "mech_divine_shield",
+   "name": "Divine Shield Mechs",
+   "tier": "B",
+   "difficulty": "Medium",
+   "objective": "Play spells to buff Divine Shields",
+   "core": [
+    "BG37_173",
+    "BG35_883",
+    "BG37_182",
+    "BGS_071",
+    "BG37_178"
+   ],
+   "addon": [
+    "BG37_019",
+    "BG33_809",
+    "BG36_854"
+   ],
+   "tribe": "MECHANICAL",
+   "tip": "Light Generator plus lots of Shields grows your spells' Attack and Sanctify; cast Sanctify many times by targeting Surging Sanctifier, and Balinda doubles the scaling. Scale Deflect-o-Bot and Defense Mechanism, ideally with an Annoy-o-Module attached.",
+   "whenToCommit": "Surging Sanctifier + Light Generator",
+   "enabler": [
+    "BG37_019"
+   ]
+  }
+ ]
+}
