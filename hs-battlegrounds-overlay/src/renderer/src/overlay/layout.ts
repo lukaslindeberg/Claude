@@ -137,25 +137,25 @@ export function countersPlacement(vp: Viewport, size: { width: number; height: n
 // ---------------------------------------------------------------------------
 
 /**
- * Hearthstone's tavern row, in game-height units. These are estimates (tune them here):
- * like the rest of the board the row scales with the window height and stays centred
- * horizontally (pillarboxed beyond 16:9). Bob deals the offered minions left to right in
- * ZONE_POSITION order, centred on the window, one card spacing apart: the same spacing as
- * the minion rows on the board, where seven minions fill about 63 % of the 4:3 play area
- * (0.63 × 4/3 ÷ 7 ≈ 0.12·H; ≈ 0.115·H on 16:9 screenshots). The row sits under Bob, centred
- * at about a third of the height. Tavern spells are not counted: they sit apart from the
- * minions.
+ * Hearthstone's tavern row, in game-height units. Like the rest of the board the row scales
+ * with the window height and stays centred horizontally (pillarboxed beyond 16:9). Bob deals
+ * the offered minions left to right in ZONE_POSITION order, centred on the window, one card
+ * spacing apart. Tavern spells are not counted: they sit apart from the minions.
+ *
+ * Measured on a player's 16:9 screenshot (window 1131 px high, six minions offered): centres
+ * 145 px apart (0.128·H), tier badges at 0.298·H, portraits centred at 0.35·H and about
+ * 115 × 140 px, attack / health gems at 0.415·H.
  */
 export const SHOP_ROW = {
-  /** Vertical centre of the tavern minions. */
-  centerY: 0.335,
+  /** Vertical centre of the tavern minions' portraits. */
+  centerY: 0.35,
   /** Distance between the centres of two neighbouring minions. */
-  spacing: 0.115,
-  /** Height of a tavern minion (portrait with its tier stars and stat gems). */
-  cardHeight: 0.15,
-  /** The oval portrait inside it (the highlight ring). */
-  portraitWidth: 0.092,
-  portraitHeight: 0.122,
+  spacing: 0.128,
+  /** Height of a tavern minion from the marker point (above the tier badge) to the portrait's centre, doubled. */
+  cardHeight: 0.17,
+  /** The oval portrait (the highlight ring). */
+  portraitWidth: 0.102,
+  portraitHeight: 0.124,
 };
 
 /** Screen x (window px) of each tavern-minion slot, left to right, for `count` minions. */
