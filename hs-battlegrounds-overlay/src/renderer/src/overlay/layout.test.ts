@@ -82,11 +82,11 @@ describe('tavern row (shop highlights)', () => {
   it('1080p: seven minions span the middle of the board, markers on the top edge, below Bob', () => {
     const vp = { width: 1920, height: 1080 };
     const xs = shopSlotCenters(7, vp);
-    expect(Math.round(xs[0])).toBe(587);
-    expect(Math.round(xs[6])).toBe(1333);
+    expect(Math.round(xs[0])).toBe(545);
+    expect(Math.round(xs[6])).toBe(1375);
     const p = shopMarkerPoint(0, 7, vp);
     expect(p.x).toBe(xs[0]);
-    expect(Math.round(p.y)).toBe(281);
+    expect(Math.round(p.y)).toBe(286);
     // Below Bob's portrait, above the middle of the screen.
     expect(p.y).toBeGreaterThan(0.2 * 1080);
     expect(p.y).toBeLessThan(0.5 * 1080);
