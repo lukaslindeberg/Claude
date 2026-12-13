@@ -121,7 +121,7 @@ Power.log ──► log tailer ──► BgTracker (parser + entity store + BG r
 
 - Card data: HearthSim hsdata (bundled + auto-refresh).
 - Card art: [HearthstoneJSON](https://hearthstonejson.com/) image CDN (can be turned off in Settings).
-- Comp guides: a bundled list (`src/core/cards/data/comps.json`, 13 comps based on HSReplay's comp tier list of
+- Comp guides: a bundled list (`src/core/cards/data/comps.json`, 19 comps based on HSReplay's comp tier list of
   December 2026, patch 37.2, notes in our own words) with Firestone's comp statistics (average placement) matched
   onto it where a Firestone comp clearly is the same comp (both sides share at least half of their specific core
   minions; otherwise no placement is shown). When a new patch rotates a quarter or more of the bundled core

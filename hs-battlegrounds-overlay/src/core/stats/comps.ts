@@ -50,9 +50,10 @@ export function bundledCompGuides(): CompGuidesBundle {
  */
 /**
  * Economy / support cards many comps share (Brann, Rogers, Privateer, Balinda, Kelp Keeper,
- * Escapee, Drakkari Enchanter, Efficient Engineer, Titus): not evidence of a match.
+ * Escapee, Drakkari Enchanter, Efficient Engineer, Titus, Temple Keeper, Monstrous Macaw): not
+ * evidence of a match.
  */
-export const SHARED_SUPPORT: ReadonlySet<string> = new Set(['BG_LOE_077', 'BG33_823', 'BG33_825', 'BG35_883', 'BG36_701', 'BG36_523', 'BG26_ICC_901', 'BG31_301', 'BG25_354']);
+export const SHARED_SUPPORT: ReadonlySet<string> = new Set(['BG_LOE_077', 'BG33_823', 'BG33_825', 'BG35_883', 'BG36_701', 'BG36_523', 'BG26_ICC_901', 'BG31_301', 'BG25_354', 'BG37_312', 'BGS_078']);
 
 export function attachMatchedStats(comps: CompGuide[], community: CompGuide[]): void {
   const pairs: { c: CompGuide; f: CompGuide; specific: number; shared: number; all: number }[] = [];
