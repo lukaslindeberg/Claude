@@ -26,6 +26,8 @@ interface Meta {
   raceHash?: string;
   build?: number;
   checkedAt?: number;
+  /** A newer build that failed the completeness check: not converted again. */
+  rejectedBuild?: number;
 }
 
 /** Reads the `build` attribute of `<CardDefs build="...">` without parsing the whole XML. */
@@ -37,6 +39,22 @@ export function peekHsDataBuild(xml: string): number | undefined {
 export function isValidCardData(d: unknown): d is BgCardData {
   const x = d as BgCardData;
   return !!x && typeof x.build === 'number' && Array.isArray(x.cards) && x.cards.length > 500;
+}
+
+const poolMinionCount = (d: BgCardData) => d.cards.reduce((n, c) => n + (c.pool && c.type === 'MINION' && !c.golden ? 1 : 0), 0);
+
+/**
+ * Why `next` looks incomplete compared with the data in use (undefined when it looks fine).
+ * A patch adds and rotates cards but never drops most of them: hsdata's 37.2.2 file held
+ * fewer than half of the cards and a third of the pool minions, which left heroes, trinkets
+ * and comp minions unknown. Such a file is refused until a complete one is published.
+ */
+export function incompleteCardData(next: BgCardData, current: BgCardData): string | undefined {
+  if (next.cards.length < current.cards.length * 0.85) return `${next.cards.length} cards, ${current.cards.length} before`;
+  const pool = poolMinionCount(next);
+  const before = poolMinionCount(current);
+  if (pool < before * 0.75) return `${pool} pool minions, ${before} before`;
+  return undefined;
 }
 
 interface SimpleResponse {
@@ -87,8 +105,14 @@ export class CardDataService {
     this.timer = undefined;
   }
 
-  private adopt(data: BgCardData, origin: string): void {
-    if (data.build <= this.db.build) return;
+  /** Uses `data` when it is newer and complete; false when it was refused as incomplete. */
+  private adopt(data: BgCardData, origin: string): boolean {
+    if (data.build <= this.db.build) return true;
+    const why = incompleteCardData(data, this.db.data);
+    if (why) {
+      log.warn(`card data build ${data.build} from ${origin} looks incomplete (${why}); keeping build ${this.db.build}`);
+      return false;
+    }
     this.db = new CardDb(data);
     log.info(`using card data build ${data.build} (${data.cards.length} cards) from ${origin}`);
     try {
@@ -96,6 +120,7 @@ export class CardDataService {
     } catch (err) {
       log.error('onUpdate failed', err);
     }
+    return true;
   }
 
   private async readMeta(): Promise<Meta> {
@@ -161,8 +186,9 @@ export class CardDataService {
           raceHash,
           build,
           checkedAt: Date.now(),
+          rejectedBuild: meta.rejectedBuild,
         };
-        if (build !== undefined && build <= this.db.build) {
+        if (build !== undefined && (build <= this.db.build || build === meta.rejectedBuild)) {
           log.info(`hsdata build ${build} is not newer than ${this.db.build}`);
           await this.writeAtomic(META_FILE, JSON.stringify(newMeta));
           return;
@@ -171,9 +197,12 @@ export class CardDataService {
         await new Promise((r) => setTimeout(r, 0));
         const data = convertHsData(baconXml, raceXml);
         if (!isValidCardData(data)) throw new Error('converted data looks invalid');
+        if (!this.adopt(data, 'hsdata')) {
+          await this.writeAtomic(META_FILE, JSON.stringify({ ...newMeta, rejectedBuild: data.build }));
+          return;
+        }
         await this.writeAtomic(CONVERTED_FILE, JSON.stringify(data));
         await this.writeAtomic(META_FILE, JSON.stringify({ ...newMeta, build: data.build }));
-        this.adopt(data, 'hsdata');
       } catch (err) {
         log.warn(`card data refresh skipped: ${(err as Error)?.message ?? err}`);
       } finally {
