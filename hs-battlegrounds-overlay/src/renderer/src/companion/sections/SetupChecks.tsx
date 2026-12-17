@@ -30,6 +30,14 @@ const LOG_CONFIG: Record<AppStatus['logConfig'], [Level, string]> = {
   unknown: ['idle', 'Not checked yet.'],
 };
 
+const LOG_SIZE: Record<NonNullable<AppStatus['logSizeLimit']>, [Level, string]> = {
+  ok: ['ok', 'Hearthstone keeps logging in long games (no 10 MB limit).'],
+  updated: ['warn', 'Limit lifted in client.config: restart Hearthstone to apply.'],
+  'missing-restart-required': ['warn', 'Limit lifted in client.config: restart Hearthstone to apply.'],
+  error: ['bad', 'Could not write client.config in the Hearthstone folder. Add a [Log] section with FileSizeLimit.Int=-1 to it yourself, or long games stop logging around turn 6.'],
+  unknown: ['idle', 'Not checked yet.'],
+};
+
 function shortPath(p?: string): string | undefined {
   if (!p) return p;
   const parts = p.split(/[\\/]/);
@@ -51,6 +59,7 @@ export function SetupChecks({ className }: { className?: string }) {
     }
   };
   const [lcLevel, lcText] = LOG_CONFIG[status?.logConfig ?? 'unknown'];
+  const [lsLevel, lsText] = LOG_SIZE[status?.logSizeLimit ?? 'unknown'];
   const gw = status?.gameWindow;
   return (
     <Card title="Setup checks" className={className}>
@@ -74,6 +83,18 @@ export function SetupChecks({ className }: { className?: string }) {
                 status && status.logConfig !== 'ok' && status.logConfig !== 'updated' ? (
                   <button className="tl-btn tl-btn--gold" onClick={fix} disabled={fixing}>
                     {fixing ? 'Fixing…' : 'Fix'}
+                  </button>
+                ) : null
+              }
+            />
+            <Check
+              level={lsLevel}
+              title="Log size limit"
+              detail={lsText}
+              action={
+                status?.logSizeLimit === 'error' ? (
+                  <button className="tl-btn tl-btn--gold" onClick={fix} disabled={fixing}>
+                    {fixing ? 'Trying…' : 'Try again'}
                   </button>
                 ) : null
               }
@@ -118,6 +139,7 @@ export function setupProblems(status: AppStatus | undefined): string[] {
   if (!status.hearthstoneInstallPath) out.push('Hearthstone install not found');
   if (status.logConfig === 'missing-restart-required' || status.logConfig === 'error') out.push('Power logging is not enabled');
   if (status.logConfig === 'updated') out.push('Restart Hearthstone once to start logging');
+  else if (status.hearthstoneRunning && (status.logSizeLimit === 'updated' || status.logSizeLimit === 'missing-restart-required')) out.push('Restart Hearthstone once so long games keep logging');
   if (status.errors.length) out.push(status.errors[status.errors.length - 1]);
   return out;
 }

@@ -689,6 +689,8 @@ export interface AppStatus {
   powerLogPath?: string;
   /** log.config state. */
   logConfig: 'ok' | 'updated' | 'missing-restart-required' | 'error' | 'unknown';
+  /** client.config `[Log] FileSizeLimit.Int=-1` (no 10 MB Power.log limit); same states as logConfig. */
+  logSizeLimit?: 'ok' | 'updated' | 'missing-restart-required' | 'error' | 'unknown';
   /** Whether Hearthstone is running (log activity or window found). */
   hearthstoneRunning: boolean;
   gameWindow: GameWindowInfo;

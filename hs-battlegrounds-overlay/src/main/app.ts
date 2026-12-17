@@ -25,7 +25,10 @@ import { CardDataService } from './cardData';
 import { DEFAULT_DEMO_SPEED, DEMO_LOG_FILE, DemoPlayer, loadDemoLines } from './demo';
 import { isDev, resourcesDir } from './env';
 import { GameFeed } from './gameFeed';
-import { ensureLogConfigFile, logConfigPath } from './hearthstone/logConfig';
+import { clientConfigPath, ensureClientConfigFile, ensureLogConfigFile, LOG_TRUNCATED_RE, logConfigPath } from './hearthstone/logConfig';
+
+/** Shown while Hearthstone has stopped logging at its size limit (cleared by a new log). */
+const LOG_TRUNCATED = "Hearthstone stopped writing its game log at its 10 MB limit, so the overlay can't follow the rest of this game. Restart Hearthstone: Tavern Lens has lifted the limit for its next start.";
 import { LogTailer } from './hearthstone/logTailer';
 import { findHearthstoneInstall, logsDirFor, looksLikeHearthstoneInstall, resolvePowerLog } from './hearthstone/paths';
 import { GameWindowTracker } from './hearthstone/windowTracker';
@@ -526,6 +529,7 @@ export class TavernLensApp {
     if (install) {
       this.status.clearError((e) => e === HS_NOT_FOUND);
       log.info(`Hearthstone found at ${install}${override ? ' (folder set in settings)' : ''}`);
+      this.applyLogSizeLimit(install);
       this.hsNotFoundLogged = false;
     } else {
       if (!this.hsNotFoundLogged) {
@@ -538,9 +542,13 @@ export class TavernLensApp {
     if (!this.tailer) {
       this.tailer = new LogTailer({
         resolvePath: () => (this.logsDir ? resolvePowerLog(this.logsDir)?.path : undefined),
-        onLines: (lines) => this.live.feed(lines),
+        onLines: (lines) => {
+          this.live.feed(lines);
+          if (lines.some((l) => l.includes('Truncating log') && LOG_TRUNCATED_RE.test(l))) this.onLogTruncated();
+        },
         onFileChange: ({ path, reason, startOffset }) => {
           log.info(`Power.log ${reason === 'initial' ? 'selected' : reason}: ${path ?? '(none)'} from byte ${startOffset}`);
+          if (reason !== 'initial') this.status.clearError((e) => e === LOG_TRUNCATED);
           this.status.update({ powerLogPath: path, watching: !!path });
           // A new client session (or a truncated log): finish a game whose end was already
           // seen, and keep one in progress so a reconnect after a client restart continues it.
@@ -557,7 +565,23 @@ export class TavernLensApp {
     const result = ensureLogConfigFile(logConfigPath());
     log.info(`log.config fix requested: ${result} (${logConfigPath() ?? 'no known location'})`);
     this.status.update({ logConfig: result });
+    this.applyLogSizeLimit(this.status.get().hearthstoneInstallPath);
     return result;
+  }
+
+  /** Lifts Hearthstone's 10 MB Power.log limit (client.config in the install folder). */
+  private applyLogSizeLimit(install: string | undefined): void {
+    const result = ensureClientConfigFile(install);
+    if (result !== 'ok') log.info(`client.config log size limit: ${result} (${clientConfigPath(install) ?? 'no install folder'})`);
+    this.status.update({ logSizeLimit: result });
+  }
+
+  /** Hearthstone wrote "Truncating log ... size limit": it logs nothing more until it restarts. */
+  private onLogTruncated(): void {
+    log.warn('Hearthstone stopped writing Power.log at its size limit (restart Hearthstone)');
+    this.applyLogSizeLimit(this.status.get().hearthstoneInstallPath);
+    this.status.clearError((e) => e === LOG_TRUNCATED);
+    this.status.addError(LOG_TRUNCATED);
   }
 
   private async pickHearthstonePath(sender: WebContents): Promise<string | undefined> {

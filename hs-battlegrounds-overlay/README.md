@@ -85,8 +85,11 @@ build can't replace itself: About shows when a newer version is out, with a down
 ### First launch
 
 1. Tavern Lens finds your Hearthstone install (registry / default paths; you can pick it manually in
-   Settings) and enables Hearthstone's `Power` log in `log.config`. **If Hearthstone was already running,
-   restart it once** so the log setting takes effect.
+   Settings), enables Hearthstone's `Power` log in `log.config` and lifts Hearthstone's 10 MB log limit
+   (`[Log] FileSizeLimit.Int=-1` in `client.config` in the install folder; without it Hearthstone stops
+   writing `Power.log` partway through long games). **If Hearthstone was already running, restart it
+   once** so these settings take effect. If the app can't write `client.config` (folder permissions),
+   add those two lines to it by hand.
 2. Start a Battlegrounds game. The overlay appears over the game window while Hearthstone is focused.
 3. Hotkeys (active while Hearthstone is in front): `Ctrl+Shift+H` toggle overlay, `Ctrl+Shift+O`
    opponents panel (configurable).

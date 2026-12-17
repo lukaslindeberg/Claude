@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ensureLogConfigFile, ensurePowerLogConfig, logConfigPath } from '../../src/main/hearthstone/logConfig';
+import { ensureClientConfigFile, ensureClientLogConfig, ensureLogConfigFile, ensurePowerLogConfig, LOG_TRUNCATED_RE, logConfigPath } from '../../src/main/hearthstone/logConfig';
 
 const POWER_OK = '[Power]\nLogLevel=1\nFilePrinting=true\nConsolePrinting=false\nScreenPrinting=false\nVerbose=true\n';
 
@@ -92,5 +92,35 @@ describe('ensureLogConfigFile', () => {
     );
     expect(logConfigPath('darwin')).toMatch(/Library[\\/]Preferences[\\/]Blizzard[\\/]Hearthstone[\\/]log\.config$/);
     expect(logConfigPath('linux')).toBeUndefined();
+  });
+});
+
+describe('client.config: no Power.log size limit', () => {
+  it('adds the [Log] section, keeping everything else', () => {
+    const before = '[Aurora]\r\nVersion.Source=keep\r\n';
+    const r = ensureClientLogConfig(before);
+    expect(r.changed).toBe(true);
+    expect(r.content).toBe('[Aurora]\r\nVersion.Source=keep\r\n\r\n[Log]\r\nFileSizeLimit.Int=-1\r\n');
+    expect(ensureClientLogConfig(r.content).changed).toBe(false);
+  });
+
+  it('fixes an existing limit in place', () => {
+    const r = ensureClientLogConfig('[Log]\nFileSizeLimit.Int=10000\nOther=1\n');
+    expect(r.content).toBe('[Log]\nFileSizeLimit.Int=-1\nOther=1\n');
+  });
+
+  it('writes client.config in the install folder', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tl-hs-'));
+    expect(ensureClientConfigFile(dir)).toBe('missing-restart-required');
+    expect(readFileSync(join(dir, 'client.config'), 'utf8')).toBe('[Log]\nFileSizeLimit.Int=-1\n');
+    expect(ensureClientConfigFile(dir)).toBe('ok');
+    writeFileSync(join(dir, 'client.config'), '[Log]\nFileSizeLimit.Int=10000\n');
+    expect(ensureClientConfigFile(dir)).toBe('updated');
+    expect(ensureClientConfigFile(undefined)).toBe('unknown');
+  });
+
+  it('recognises the line Hearthstone writes when it stops logging', () => {
+    expect(LOG_TRUNCATED_RE.test('Truncating log, which has reached the size limit of 10000KB')).toBe(true);
+    expect(LOG_TRUNCATED_RE.test('D 18:07:45.5147100 PowerTaskList.DebugDump() - Block End=(null)')).toBe(false);
   });
 });

@@ -1,8 +1,10 @@
 /**
- * Hearthstone's log.config: makes sure the client writes Power.log.
+ * Hearthstone's log.config (makes sure the client writes Power.log) and client.config (lifts
+ * the client's 10 MB log size limit: past it Hearthstone writes "Truncating log, which has
+ * reached the size limit of 10000KB" and stops logging until it restarts, which froze the
+ * overlay mid-game in long Duos games).
  *
- * Pure string transform (`ensurePowerLogConfig`) + a thin fs wrapper
- * (`ensureLogConfigFile`). No Electron imports.
+ * Pure string transforms (`ensureIniSettings`) + thin fs wrappers. No Electron imports.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -37,11 +39,29 @@ function sameValue(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/**
- * Ensures a `[Power]` section with the required settings exists. All other
- * sections, comments and lines are preserved verbatim, as is the line ending style.
- */
+/** Settings required in client.config's `[Log]` section: no Power.log size limit. */
+export const REQUIRED_CLIENT_LOG_SETTINGS: ReadonlyArray<readonly [string, string]> = [['FileSizeLimit.Int', '-1']];
+
+/** client.config sits in the Hearthstone install folder. */
+export function clientConfigPath(installDir: string | undefined): string | undefined {
+  return installDir ? join(installDir, 'client.config') : undefined;
+}
+
+/** Ensures a `[Power]` section with the required settings exists (see `ensureIniSettings`). */
 export function ensurePowerLogConfig(content: string): { content: string; changed: boolean } {
+  return ensureIniSettings(content, 'Power', REQUIRED_POWER_SETTINGS);
+}
+
+/** Ensures client.config's `[Log]` section lifts the log size limit (see `ensureIniSettings`). */
+export function ensureClientLogConfig(content: string): { content: string; changed: boolean } {
+  return ensureIniSettings(content, 'Log', REQUIRED_CLIENT_LOG_SETTINGS);
+}
+
+/**
+ * Ensures a `[section]` with the given settings exists. All other sections, comments and
+ * lines are preserved verbatim, as is the line ending style.
+ */
+export function ensureIniSettings(content: string, section: string, settings: ReadonlyArray<readonly [string, string]>): { content: string; changed: boolean } {
   const eol = content.includes('\r\n') ? '\r\n' : '\n';
   const lines = content.length ? content.split(/\r?\n/) : [];
   // A trailing newline produces a final empty element; remember it to restore later.
@@ -51,7 +71,7 @@ export function ensurePowerLogConfig(content: string): { content: string; change
   let start = -1;
   for (let i = 0; i < lines.length; i++) {
     const m = SECTION_RE.exec(lines[i]);
-    if (m && m[1].trim().toLowerCase() === 'power') {
+    if (m && m[1].trim().toLowerCase() === section.toLowerCase()) {
       start = i;
       break;
     }
@@ -61,8 +81,8 @@ export function ensurePowerLogConfig(content: string): { content: string; change
   if (start < 0) {
     // Append a fresh section, separated by a blank line from existing content.
     if (lines.length && lines[lines.length - 1].trim() !== '') lines.push('');
-    lines.push('[Power]');
-    for (const [k, v] of REQUIRED_POWER_SETTINGS) lines.push(`${k}=${v}`);
+    lines.push(`[${section}]`);
+    for (const [k, v] of settings) lines.push(`${k}=${v}`);
     changed = true;
   } else {
     let end = lines.length;
@@ -73,7 +93,7 @@ export function ensurePowerLogConfig(content: string): { content: string; change
       }
     }
     const missing: string[] = [];
-    for (const [key, value] of REQUIRED_POWER_SETTINGS) {
+    for (const [key, value] of settings) {
       let found = false;
       for (let i = start + 1; i < end; i++) {
         const m = KV_RE.exec(lines[i]);
@@ -115,11 +135,20 @@ export function ensurePowerLogConfig(content: string): { content: string; change
  *  - 'error'     could not read/write
  */
 export function ensureLogConfigFile(path: string | undefined = logConfigPath()): AppStatus['logConfig'] {
+  return ensureConfigFile(path, ensurePowerLogConfig);
+}
+
+/** Creates/patches client.config in the install folder (same results as `ensureLogConfigFile`). */
+export function ensureClientConfigFile(installDir: string | undefined): AppStatus['logConfig'] {
+  return ensureConfigFile(clientConfigPath(installDir), ensureClientLogConfig);
+}
+
+function ensureConfigFile(path: string | undefined, transform: (content: string) => { content: string; changed: boolean }): AppStatus['logConfig'] {
   if (!path) return 'unknown';
   try {
     const existed = existsSync(path);
     const before = existed ? readFileSync(path, 'utf8') : '';
-    const { content, changed } = ensurePowerLogConfig(before);
+    const { content, changed } = transform(before);
     if (!changed) return 'ok';
     mkdirSync(dirname(path), { recursive: true });
     const tmp = `${path}.tl-tmp`;
@@ -130,3 +159,6 @@ export function ensureLogConfigFile(path: string | undefined = logConfigPath()):
     return 'error';
   }
 }
+
+/** The line Hearthstone writes when it stops logging at the size limit. */
+export const LOG_TRUNCATED_RE = /Truncating log, which has reached the size limit/;
