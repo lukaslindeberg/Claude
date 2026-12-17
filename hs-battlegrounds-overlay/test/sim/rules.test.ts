@@ -282,3 +282,29 @@ describe('damage', () => {
     expect(simulateBattle(battle(side([], { health: 3 }), o), RUNS).lethalLoss).toBe(100);
   });
 });
+
+describe('Duos damage', () => {
+  it("counts the waiting teammate's minions (real log: turn-1 win with 1 + 1 waiting deals 3)", () => {
+    const input = battle(
+      side([vanilla(5, 5)], { teammate: side([vanilla(1, 1, {}, 2)]) }),
+      side([vanilla(1, 1)], { teammate: side([]) }),
+      { mode: 'duos', turn: 1 },
+    );
+    const r = simulateBattle(input, { iterations: 50, seed: 1 });
+    expect(r.win).toBe(100);
+    // tier 1 + surviving 5/5 (tier 1) + waiting teammate minion (tier 2)
+    expect(r.avgDamageDealt).toBe(4);
+  });
+
+  it('a teammate that already joined is not counted twice', () => {
+    const input = battle(
+      side([vanilla(1, 1)], { teammate: side([vanilla(5, 5)]) }),
+      side([vanilla(1, 1)]),
+      { mode: 'duos', turn: 1 },
+    );
+    const r = simulateBattle(input, { iterations: 200, seed: 1 });
+    // the 1/1s trade, the 5/5 joins and wins alone: 1 + 1
+    expect(r.win).toBe(100);
+    expect(r.avgDamageDealt).toBe(2);
+  });
+});

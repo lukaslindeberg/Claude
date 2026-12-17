@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BgGameState, PlayerState } from '@shared/types';
 import { BgTracker } from '../../src/core/bg';
-import { fixtureLines, ofType } from './helpers';
+import { fixtureLines, ofType, power } from './helpers';
 
 const DUOS = ['bg_duos_trinkets_206605.power.log.gz', 'bg_duos_aberrations_deity_2026.power.log.gz'];
 
@@ -63,6 +63,32 @@ describe('Duos teams', () => {
       for (const [a, b] of teams(end).values()) expect(b.healthHistory).toEqual(a.healthHistory);
     });
   }
+
+  it('a hero Armor change without a hero attack (teammate hero swap) stays a tie', () => {
+    // Real game: when a teammate's board joined, the new hero's Armor went 13 -> 12 and the tie
+    // was read as "won 1". Replay the fixture's tied turn 3 with such a change injected.
+    const tracker = new BgTracker({ now: () => 1 });
+    const store = (tracker as unknown as { store: { entities: Map<number, { id: number; tags: Map<number, number> }> } }).store;
+    let inCombat = false;
+    let injected = false;
+    const ends: string[] = [];
+    for (const line of fixtureLines(DUOS[0])) {
+      for (const e of tracker.feedLine(line)) {
+        if (e.type === 'combatStart') inCombat = e.input.turn === 3;
+        if (e.type === 'combatEnd') ends.push(`${e.record.turn}:${e.record.result}:${e.record.damage}`);
+      }
+      if (inCombat && !injected && line.includes('BlockType=ATTACK')) {
+        // the enemy hero in play (CARDTYPE HERO, ZONE PLAY, not ours) loses 1 Armor
+        const local = (tracker as unknown as { localController: number }).localController;
+        const enemy = [...store.entities.values()].find((x) => x.tags.get(202) === 3 && x.tags.get(49) === 1 && x.tags.get(50) !== local && (x.tags.get(292) ?? 0) > 0);
+        expect(enemy).toBeDefined();
+        tracker.feedLine(power(`TAG_CHANGE Entity=${enemy!.id} tag=ARMOR value=${enemy!.tags.get(292)! - 1} `));
+        injected = true;
+      }
+    }
+    expect(injected).toBe(true);
+    expect(ends.find((x) => x.startsWith('3:'))).toBe('3:tied:0');
+  });
 
   it('the next opponent comes with their teammate (NEXT_OPPONENT_TEAMMATE_PLAYER_ID) and the sim input pairs them', () => {
     const tracker = new BgTracker({ now: () => 1 });

@@ -1369,6 +1369,11 @@ export class BgTracker {
       else result = c.heroAttack.side === 'local' ? 'won' : 'lost';
       const d = result === 'won' ? oppDrop : ourDrop;
       damage = d > 0 ? d : c.heroAttack.atk;
+    } else if (this.mode(g) === 'duos') {
+      // Duos: every decided fight ends with a hero attack. Hero Health/Armor changes without one
+      // come from the hero swap when a teammate's board joins (a real tie was read as "won 1").
+      result = 'tied';
+      damage = 0;
     } else if (oppDrop > 0 && ourDrop === 0) {
       result = 'won';
       damage = oppDrop;

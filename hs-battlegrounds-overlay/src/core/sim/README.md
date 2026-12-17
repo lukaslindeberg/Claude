@@ -95,6 +95,8 @@ sim/
    (tokens without tier count 1), capped by `input.damageCap`. Tie when both boards are empty,
    neither side can attack, or after 400 attacks (loop guard). Lethal = damage ≥ health + armor.
 6. **Duos**: when a side's board is exhausted its `teammate` board joins (no Start of Combat).
+   The winner's damage also counts the minions of a teammate board that never had to join (tavern
+   tier + surviving minions + waiting teammate's minions, then the damage cap).
 
 ## Writing a card handler
 

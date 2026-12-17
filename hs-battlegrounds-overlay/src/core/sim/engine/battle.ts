@@ -302,9 +302,13 @@ function joinTeammate(b: Battle, side: SideState): boolean {
   return side.board.length > 0;
 }
 
+/** Damage the winner deals: tavern tier + tiers of its surviving minions (capped). */
 function survivorDamage(b: Battle, side: SideState): number {
   let dmg = side.tavernTier;
   for (const m of aliveMinions(side)) dmg += m.tier > 0 ? m.tier : 1;
+  // Duos: the teammate's board still waiting to join counts too (real logs: a turn-1 win with one
+  // minion left and one waiting deals 1 + 1 + 1 = 3).
+  if (side.teammate) for (const m of side.teammate.minions) dmg += (m.tier ?? 0) > 0 ? m.tier! : 1;
   const cap = b.input.damageCap;
   if (typeof cap === 'number' && cap > 0) dmg = Math.min(dmg, cap);
   return dmg;
