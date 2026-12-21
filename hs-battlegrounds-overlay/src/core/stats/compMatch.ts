@@ -158,15 +158,16 @@ export interface ShopHighlight {
   cardId: string;
   name: string;
   role: 'core' | 'addon';
-  /** 0-based slot among the shop's minions (left to right) and the number of minions. */
+  /** 0-based slot in the tavern row (left to right) and the number of cards in it (minions + spells). */
   slot: number;
   count: number;
 }
 
 /**
  * Tavern minions that belong to the target comp: core (or add-on / cycle, shown lighter),
- * with their slot in the tavern row. `shop` is in the game's order (ZONE_POSITION); only
- * minions take a slot in the row. Nothing outside the recruit phase.
+ * with their slot in the tavern row. `shop` is in the game's order (ZONE_POSITION). Minions fill
+ * the row from the left and tavern spells follow on the right, so `count` includes the spells.
+ * Nothing outside the recruit phase.
  */
 export function shopHighlights(
   shop: readonly ShopOffer[],
@@ -182,10 +183,12 @@ export function shopHighlights(
     else if (!roles.has(id)) roles.set(id, 'addon');
   }
   const minions = shop.filter((s) => s.type === 'MINION');
+  // Tavern spells sit in the same row, right of the minions, and take a slot each.
+  const count = minions.length + shop.filter((s) => s.type === 'SPELL').length;
   const out: ShopHighlight[] = [];
   minions.forEach((s, slot) => {
     const role = roles.get(normalize(s.cardId));
-    if (role) out.push({ entityId: s.entityId, cardId: s.cardId, name: s.name, role, slot, count: minions.length });
+    if (role) out.push({ entityId: s.entityId, cardId: s.cardId, name: s.name, role, slot, count });
   });
   return out;
 }

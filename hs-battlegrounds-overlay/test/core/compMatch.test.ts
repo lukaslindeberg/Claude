@@ -118,11 +118,12 @@ const offer = (entityId: number, cardId: string, type: ShopOffer['type'] = 'MINI
 describe('shop highlights', () => {
   const shop = [offer(1, 'M1'), offer(2, 'Z9'), offer(3, 'SPELL', 'SPELL'), offer(4, 'M9'), offer(5, 'M3')];
 
-  it('marks core and add-on minions with their slot among the minions', () => {
+  it('marks core and add-on minions with their slot; the tavern spell takes the last slot of the row', () => {
+    // real shop: 6 minions + 1 spell were laid out as 6 slots, so every ring sat half a slot right
     expect(shopHighlights(shop, ROBOTS, { phase: 'recruit' })).toEqual([
-      { entityId: 1, cardId: 'M1', name: 'M1', role: 'core', slot: 0, count: 4 },
-      { entityId: 4, cardId: 'M9', name: 'M9', role: 'addon', slot: 2, count: 4 },
-      { entityId: 5, cardId: 'M3', name: 'M3', role: 'core', slot: 3, count: 4 },
+      { entityId: 1, cardId: 'M1', name: 'M1', role: 'core', slot: 0, count: 5 },
+      { entityId: 4, cardId: 'M9', name: 'M9', role: 'addon', slot: 2, count: 5 },
+      { entityId: 5, cardId: 'M3', name: 'M3', role: 'core', slot: 3, count: 5 },
     ]);
   });
 

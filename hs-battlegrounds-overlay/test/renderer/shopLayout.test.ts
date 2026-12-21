@@ -16,4 +16,8 @@ describe('shop row', () => {
     expect(p.y).toBeLessThan(320); // tier badge spans ~318-358
     expect(p.y).toBeGreaterThan(280);
   });
+  it('second screenshot (2000 × 1126): six minions + a tavern spell are seven slots', () => {
+    const x7 = [560, 707, 852, 997, 1143, 1290, 1437];
+    shopSlotCenters(7, { width: 2000, height: 1126 }).forEach((x, i) => expect(Math.abs(x - x7[i])).toBeLessThan(15));
+  });
 });

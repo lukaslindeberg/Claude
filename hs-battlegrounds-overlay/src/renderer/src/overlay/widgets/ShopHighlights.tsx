@@ -8,7 +8,7 @@ import { shopMarkerPoint, shopSlotRect } from '../layout';
  * Shop highlights: a glowing ring around, and a gold star on top of, each tavern minion that belongs to the target
  * comp (pinned, else detected): solid for core minions, lighter for add-ons. The markers
  * sit on the top edge of Bob's minions, whose slots are estimated from the number of
- * minions offered (see SHOP_ROW in layout.ts). Recruit phase only; click-through.
+ * cards in the tavern row, tavern spells included (see SHOP_ROW in layout.ts). Recruit phase only; click-through.
  */
 export function ShopHighlightsWidget() {
   const bundle = useCompGuides();
